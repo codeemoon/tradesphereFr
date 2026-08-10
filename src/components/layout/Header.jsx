@@ -1,8 +1,8 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Search, Bell, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Bell, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
 
-export default function Header({ searchVal = '', setSearchVal, sidebarOpen, onToggleSidebar }) {
+export default function Header({ activePage = 'Dashboard', sidebarOpen, onToggleSidebar }) {
   const { user } = useAuth();
 
   // Extract display name or fallback
@@ -11,30 +11,22 @@ export default function Header({ searchVal = '', setSearchVal, sidebarOpen, onTo
 
   return (
     <header className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between shadow-2xs">
-      {/* Search Input Container */}
-      {onToggleSidebar && (
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          className="mr-4 p-2.5 rounded-2xl bg-white/80 border border-slate-200 text-slate-600 shadow-sm shadow-slate-200/50 hover:bg-white hover:text-slate-900 hover:shadow-md hover:shadow-slate-300/30 transition-all duration-200 ease-in-out"
-          title={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-        >
-          {sidebarOpen ? (
-            <ChevronLeft className="w-5 h-5" />
-          ) : (
-            <ChevronRight className="w-5 h-5" />
-          )}
-        </button>
-      )}
-      <div className="relative w-full max-w-md">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
-        <input
-          type="text"
-          value={searchVal}
-          onChange={(e) => setSearchVal && setSearchVal(e.target.value)}
-          placeholder="Search employees by name or ID..."
-          className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0D9488]/30 focus:border-[#0D9488] focus:bg-white transition-all"
-        />
+      <div className="flex items-center gap-2">
+        {onToggleSidebar && (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            className="p-2.5 rounded-2xl bg-white/80 border border-slate-200 text-slate-600 shadow-sm shadow-slate-200/50 hover:bg-white hover:text-slate-900 hover:shadow-md hover:shadow-slate-300/30 transition-all duration-200 ease-in-out"
+            title={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+          >
+            {sidebarOpen ? (
+              <ChevronLeft className="w-5 h-5" />
+            ) : (
+              <ChevronRight className="w-5 h-5" />
+            )}
+          </button>
+        )}
+        <div className="text-sm font-semibold text-slate-700">{activePage}</div>
       </div>
 
       {/* Right User & Tools Section */}
