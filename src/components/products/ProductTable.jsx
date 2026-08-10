@@ -1,0 +1,92 @@
+import React from 'react';
+import { RefreshCw, Eye, Edit2, Trash2 } from 'lucide-react';
+
+const PlaceholderRow = () => (
+  <tr className="animate-pulse bg-slate-50">
+    <td className="py-4 px-6 h-12 bg-slate-100"></td>
+    <td className="py-4 px-6 h-12 bg-slate-100"></td>
+    <td className="py-4 px-6 h-12 bg-slate-100"></td>
+    <td className="py-4 px-6 h-12 bg-slate-100"></td>
+  </tr>
+);
+
+export default function ProductTable({ products = [], loading = false, viewMode = 'table', onView, onEdit, onDelete }) {
+  if (loading) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-2xs">
+        <div className="w-8 h-8 border-4 border-[#0D9488] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+        <p className="text-sm font-semibold text-slate-500">Loading product catalog...</p>
+      </div>
+    );
+  }
+
+  if (products.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-2xs">
+        <div className="w-12 h-12 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
+          <RefreshCw className="w-6 h-6 shrink-0" />
+        </div>
+        <h3 className="text-base font-bold text-slate-800 mb-1">No Products Found</h3>
+        <p className="text-xs text-slate-500 max-w-sm mx-auto">
+          No product records are available in the backend yet.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-extrabold text-slate-500 tracking-wider uppercase">
+              <th className="py-3.5 px-6">Product ID</th>
+              <th className="py-3.5 px-6">Name</th>
+              <th className="py-3.5 px-6">SKU Code</th>
+              <th className="py-3.5 px-6">Status</th>
+              <th className="py-3.5 px-6 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 text-xs sm:text-sm font-medium">
+            {products.map((product) => (
+              <tr key={product.productId || product.skuCode || product.id} className="hover:bg-slate-50/80 transition-colors">
+                <td className="py-4 px-6 text-slate-900 font-semibold">{product.productId || 'N/A'}</td>
+                <td className="py-4 px-6 text-slate-700">{product.productName || 'Unknown product'}</td>
+                <td className="py-4 px-6 text-slate-700">{product.skuCode || 'N/A'}</td>
+                <td className="py-4 px-6 text-slate-500">{product.status || 'Active'}</td>
+                <td className="py-4 px-6 text-right">
+                  <div className="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onView && onView(product)}
+                      className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                      title="View Product"
+                    >
+                      <Eye className="w-4 h-4 shrink-0" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onEdit && onEdit(product)}
+                      className="p-1.5 text-slate-400 hover:text-[#0D9488] hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
+                      title="Edit Product"
+                    >
+                      <Edit2 className="w-4 h-4 shrink-0" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete && onDelete(product)}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                      title="Delete Product"
+                    >
+                      <Trash2 className="w-4 h-4 shrink-0" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

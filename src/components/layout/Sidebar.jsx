@@ -1,26 +1,15 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
-import {
-  LayoutGrid,
-  Filter,
-  Users,
-  UserCheck,
-  BarChart3,
-  HelpCircle,
-  LogOut,
-  Globe,
-} from 'lucide-react';
+import { Filter, UserCheck, UserPlus, HelpCircle, LogOut, Globe } from 'lucide-react';
 
-export default function Sidebar({ activeTab = 'Employees', setActiveTab }) {
+export const navItems = [
+  { id: 'employees', name: 'Employees', icon: UserCheck },
+  { id: 'products', name: 'Products', icon: Filter },
+  { id: 'promoters', name: 'Promoters', icon: UserPlus },
+];
+
+export default function Sidebar({ activeTab, setActiveTab }) {
   const { logout } = useAuth();
-
-  const navItems = [
-    { id: 'dashboard', name: 'Dashboard', icon: LayoutGrid, disabled: true },
-    { id: 'leads', name: 'Leads', icon: Filter, disabled: true },
-    { id: 'customers', name: 'Customers', icon: Users, disabled: true },
-    { id: 'employees', name: 'Employees', icon: UserCheck, active: true },
-    { id: 'analytics', name: 'Analytics', icon: BarChart3, disabled: true },
-  ];
 
   return (
     <aside className="w-64 bg-[#1E293B] text-slate-300 flex flex-col justify-between shrink-0 min-h-screen select-none border-r border-slate-800">
@@ -43,26 +32,19 @@ export default function Sidebar({ activeTab = 'Employees', setActiveTab }) {
         <nav className="p-4 space-y-1.5 mt-2">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = item.active || activeTab === item.name;
+            const isActive = activeTab === item.name;
 
             return (
               <button
                 key={item.id}
-                onClick={() => !item.disabled && setActiveTab && setActiveTab(item.name)}
-                disabled={item.disabled}
+                onClick={() => setActiveTab && setActiveTab(item.name)}
                 className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-[#334155] text-white shadow-sm font-semibold border-l-4 border-[#0D9488]'
-                    : item.disabled
-                    ? 'text-slate-500 cursor-not-allowed opacity-75'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/60 cursor-pointer'
                 }`}
               >
-                <div
-                  className={`p-1.5 rounded-lg ${
-                    isActive ? 'bg-[#0D9488] text-white' : 'text-slate-400'
-                  }`}
-                >
+                <div className={`p-1.5 rounded-lg ${isActive ? 'bg-[#0D9488] text-white' : 'text-slate-400'}`}>
                   <Icon className="w-4 h-4 shrink-0" />
                 </div>
                 <span>{item.name}</span>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import Sidebar from '../../components/layout/Sidebar';
+import Sidebar, { navItems as sidebarNavItems } from '../../components/layout/Sidebar';
 import Header from '../../components/layout/Header';
 import EmployeeStats from '../../components/employees/EmployeeStats';
 import EmployeeFilterBar from '../../components/employees/EmployeeFilterBar';
@@ -7,10 +7,15 @@ import EmployeeTable from '../../components/employees/EmployeeTable';
 import EmployeeModal from '../../components/employees/EmployeeModal';
 import DeleteConfirmModal from '../../components/employees/DeleteConfirmModal';
 import EmployeeViewModal from '../../components/employees/EmployeeViewModal';
+import ProductPage from './ProductPage';
+import PromoterPage from '../promoters/PromoterPage';
 import { employeeService } from '../../services/employeeService';
 import { UserPlus, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function DashboardPage() {
+  const [activeTab, setActiveTab] = useState(() => {
+    return localStorage.getItem('dashboardActiveTab') || sidebarNavItems[0]?.name || 'Employees';
+  });
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -85,7 +90,11 @@ export default function DashboardPage() {
     }
   };
 
-  // Initial load
+  // Persist selected tab across refresh and load employee list
+  useEffect(() => {
+    localStorage.setItem('dashboardActiveTab', activeTab);
+  }, [activeTab]);
+
   useEffect(() => {
     handleFindEmployee('ID', '');
   }, []);
@@ -191,97 +200,102 @@ export default function DashboardPage() {
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
       {/* Sidebar Navigation */}
-      <Sidebar activeTab="Employees" />
+      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      {/* Main Page Container */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header */}
-        <Header searchVal={searchTerm} setSearchVal={setSearchTerm} />
+      {activeTab === 'Products' ? (
+        <ProductPage />
+      ) : activeTab === 'Promoters' ? (
+        <PromoterPage />
+      ) : (
+        <div className="flex-1 flex flex-col min-w-0">
+          {/* Top Header */}
+          <Header searchVal={searchTerm} setSearchVal={setSearchTerm} />
 
-        {/* Scrollable Content Body */}
-        <main className="flex-1 p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
-          {/* Breadcrumbs */}
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
-            <span>Admin</span>
-            <span>&gt;</span>
-            <span className="text-slate-700">Employee Directory</span>
-          </div>
-
-          {/* Page Heading & CTA Button */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Employee Directory
-              </h1>
-              <p className="text-xs sm:text-sm font-medium text-slate-500 mt-1">
-                Manage workforce allocation, roles, and organizational performance across departments.
-              </p>
+          {/* Scrollable Content Body */}
+          <main className="flex-1 p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
+            {/* Breadcrumbs */}
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
+              <span>Admin</span>
+              <span>&gt;</span>
+              <span className="text-slate-700">Employee Directory</span>
             </div>
 
-            <button
-              onClick={handleOpenAddModal}
-              className="px-5 py-2.5 bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 self-start sm:self-auto active:scale-95"
-            >
-              <UserPlus className="w-4 h-4 shrink-0" />
-              <span>Add New Employee</span>
-            </button>
-          </div>
-
-          {/* Error Banner if API call fails */}
-          {errorMsg && (
-            <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl flex items-center justify-between shadow-2xs">
-              <div className="flex items-center gap-2.5">
-                <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />
-                <div>
-                  <span className="font-bold block">Backend Connection Error</span>
-                  <span className="text-slate-600">{errorMsg}</span>
-                </div>
+            {/* Page Heading & CTA Button */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                  Employee Directory
+                </h1>
+                <p className="text-xs sm:text-sm font-medium text-slate-500 mt-1">
+                  Manage workforce allocation, roles, and organizational performance across departments.
+                </p>
               </div>
+
               <button
-                onClick={() => handleFindEmployee('ALL', '')}
-                className="px-3 py-1.5 bg-white border border-rose-200 text-rose-700 font-bold rounded-xl hover:bg-rose-100 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+                onClick={handleOpenAddModal}
+                className="px-5 py-2.5 bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 self-start sm:self-auto active:scale-95"
               >
-                <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                <span>Retry All</span>
+                <UserPlus className="w-4 h-4 shrink-0" />
+                <span>Add New Employee</span>
               </button>
             </div>
-          )}
 
-          {/* Top 4 Stat Cards */}
-          <EmployeeStats employees={employees} />
+            {/* Error Banner if API call fails */}
+            {errorMsg && (
+              <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl flex items-center justify-between shadow-2xs">
+                <div className="flex items-center gap-2.5">
+                  <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />
+                  <div>
+                    <span className="font-bold block">Backend Connection Error</span>
+                    <span className="text-slate-600">{errorMsg}</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleFindEmployee('ALL', '')}
+                  className="px-3 py-1.5 bg-white border border-rose-200 text-rose-700 font-bold rounded-xl hover:bg-rose-100 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                  <span>Retry All</span>
+                </button>
+              </div>
+            )}
 
-          {/* Filter & Control Bar */}
-          <EmployeeFilterBar
-            roleFilter={roleFilter}
-            setRoleFilter={setRoleFilter}
-            statusFilter={statusFilter}
-            setStatusFilter={setStatusFilter}
-            searchMode={searchMode}
-            setSearchMode={setSearchMode}
-            searchTerm={searchTerm}
-            setSearchTerm={setSearchTerm}
-            onClearFilters={() => {
-              setRoleFilter('');
-              setStatusFilter('');
-              setSearchTerm('');
-              setSearchMode('ID');
-            }}
-            showingCount={filteredEmployees.length}
-            totalCount={employees.length}
-            viewMode={viewMode}
-            setViewMode={setViewMode}
-          />
+            {/* Top 4 Stat Cards */}
+            <EmployeeStats employees={employees} />
 
-          {/* Main Employee Table */}
-          <EmployeeTable
-            employees={filteredEmployees}
-            loading={loading}
-            onEdit={handleOpenEditModal}
-            onDelete={handleOpenDeleteModal}
-            onView={handleOpenViewModal}
-          />
-        </main>
-      </div>
+            {/* Filter & Control Bar */}
+            <EmployeeFilterBar
+              roleFilter={roleFilter}
+              setRoleFilter={setRoleFilter}
+              statusFilter={statusFilter}
+              setStatusFilter={setStatusFilter}
+              searchMode={searchMode}
+              setSearchMode={setSearchMode}
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              onClearFilters={() => {
+                setRoleFilter('');
+                setStatusFilter('');
+                setSearchTerm('');
+                setSearchMode('ID');
+              }}
+              showingCount={filteredEmployees.length}
+              totalCount={employees.length}
+              viewMode={viewMode}
+              setViewMode={setViewMode}
+            />
+
+            {/* Main Employee Table */}
+            <EmployeeTable
+              employees={filteredEmployees}
+              loading={loading}
+              onEdit={handleOpenEditModal}
+              onDelete={handleOpenDeleteModal}
+              onView={handleOpenViewModal}
+            />
+          </main>
+        </div>
+      )}
 
       {/* Add / Edit Employee Modal */}
       <EmployeeModal
