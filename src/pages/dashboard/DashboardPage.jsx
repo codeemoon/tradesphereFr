@@ -16,6 +16,10 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState(() => {
     return localStorage.getItem('dashboardActiveTab') || sidebarNavItems[0]?.name || 'Employees';
   });
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    const storedValue = localStorage.getItem('dashboardSidebarOpen');
+    return storedValue === null ? true : storedValue === 'true';
+  });
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -94,6 +98,10 @@ export default function DashboardPage() {
   useEffect(() => {
     localStorage.setItem('dashboardActiveTab', activeTab);
   }, [activeTab]);
+
+  useEffect(() => {
+    localStorage.setItem('dashboardSidebarOpen', sidebarOpen);
+  }, [sidebarOpen]);
 
   useEffect(() => {
     handleFindEmployee('ID', '');
@@ -200,16 +208,24 @@ export default function DashboardPage() {
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
       {/* Sidebar Navigation */}
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <div className={`relative flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${sidebarOpen ? 'w-64' : 'w-0'}`}>
+        <Sidebar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+        />
+      </div>
 
-      {activeTab === 'Products' ? (
-        <ProductPage />
-      ) : activeTab === 'Promoters' ? (
-        <PromoterPage />
-      ) : (
+      <div className="flex-1 flex flex-col min-w-0">
         <div className="flex-1 flex flex-col min-w-0">
           {/* Top Header */}
-          <Header searchVal={searchTerm} setSearchVal={setSearchTerm} />
+          <Header
+            searchVal={searchTerm}
+            setSearchVal={setSearchTerm}
+            sidebarOpen={sidebarOpen}
+            onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+          />
 
           {/* Scrollable Content Body */}
           <main className="flex-1 p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
@@ -295,7 +311,7 @@ export default function DashboardPage() {
             />
           </main>
         </div>
-      )}
+      </div>
 
       {/* Add / Edit Employee Modal */}
       <EmployeeModal

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserCheck, UserPlus, HelpCircle, LogOut, Globe } from 'lucide-react';
+import { Filter, UserCheck, UserPlus, HelpCircle, LogOut, Globe, ChevronLeft } from 'lucide-react';
 
 export const navItems = [
   { id: 'employees', name: 'Employees', icon: UserCheck },
@@ -8,23 +8,25 @@ export const navItems = [
   { id: 'promoters', name: 'Promoters', icon: UserPlus },
 ];
 
-export default function Sidebar({ activeTab, setActiveTab }) {
+export default function Sidebar({ activeTab, setActiveTab, sidebarOpen, onToggleSidebar }) {
   const { logout } = useAuth();
 
   return (
-    <aside className="w-64 bg-[#1E293B] text-slate-300 flex flex-col justify-between shrink-0 min-h-screen select-none border-r border-slate-800">
+    <aside className="w-64 bg-[#1E293B] text-slate-300 flex flex-col justify-between shrink-0 min-h-screen select-none border-r border-slate-800 transition-all duration-300 ease-in-out">
       {/* Top Header & Brand */}
       <div>
         {/* Brand Logo */}
-        <div className="p-6 flex items-center gap-3 border-b border-slate-800/80">
-          <div className="w-10 h-10 rounded-xl bg-[#0D9488]/20 border border-[#0D9488]/40 flex items-center justify-center text-[#0D9488]">
-            <Globe className="w-5 h-5 shrink-0" />
-          </div>
-          <div>
-            <h1 className="font-bold text-white tracking-tight text-lg leading-tight">
-              TradeSphere
-            </h1>
-            <p className="text-[11px] text-slate-400 font-medium">Enterprise CRM</p>
+        <div className="p-6 flex items-center justify-between gap-3 border-b border-slate-800/80">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#0D9488]/20 border border-[#0D9488]/40 flex items-center justify-center text-[#0D9488]">
+              <Globe className="w-5 h-5 shrink-0" />
+            </div>
+            <div>
+              <h1 className="font-bold text-white tracking-tight text-lg leading-tight">
+                TradeSphere
+              </h1>
+              <p className="text-[11px] text-slate-400 font-medium">Enterprise CRM</p>
+            </div>
           </div>
         </div>
 
