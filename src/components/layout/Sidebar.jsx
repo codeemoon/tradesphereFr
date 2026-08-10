@@ -12,7 +12,7 @@ export default function Sidebar({ activeTab, setActiveTab, sidebarOpen, onToggle
   const { logout } = useAuth();
 
   return (
-    <aside className="w-64 bg-[#1E293B] text-slate-300 flex flex-col justify-between shrink-0 min-h-screen select-none border-r border-slate-800 transition-all duration-300 ease-in-out">
+    <aside className="w-64 bg-[#1E293B] text-slate-300 flex flex-col justify-between shrink-0 h-full select-none border-r border-slate-800 transition-all duration-300 ease-in-out">
       {/* Top Header & Brand */}
       <div>
         {/* Brand Logo */}

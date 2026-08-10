@@ -206,9 +206,9 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
+    <div className="flex h-screen bg-[#F8FAFC] overflow-hidden">
       {/* Sidebar Navigation */}
-      <div className={`relative flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${sidebarOpen ? 'w-64' : 'w-0'}`}>
+      <div className={`relative flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${sidebarOpen ? 'w-64' : 'w-0'} h-full`}>
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -217,8 +217,8 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {/* Top Header */}
           <Header
             searchVal={searchTerm}
@@ -228,7 +228,7 @@ export default function DashboardPage() {
           />
 
           {/* Scrollable Content Body */}
-          <main className="flex-1 p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
+          <main className="flex-1 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
             {/* Breadcrumbs */}
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
               <span>Admin</span>
