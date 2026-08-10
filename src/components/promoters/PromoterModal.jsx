@@ -26,6 +26,7 @@ export default function PromoterModal({ isOpen, onClose, onSubmit, promoter = nu
       setFormData({
         ...emptyForm,
         ...promoter,
+        username: promoter.username || promoter.userName || '',
         phoneNumber: promoter.phoneNumber || '',
         status: promoter.status || 'ACTIVE',
       });
@@ -66,6 +67,7 @@ export default function PromoterModal({ isOpen, onClose, onSubmit, promoter = nu
     try {
       await onSubmit({
         ...formData,
+        userName: formData.username || formData.userName || '',
         phoneNumber: Number(formData.phoneNumber),
       });
     } catch (error) {
