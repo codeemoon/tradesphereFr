@@ -1,16 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
 import { productService } from '../../services/productService';
 import ProductTable from '../../components/products/ProductTable';
 import ProductFilterBar from '../../components/products/ProductFilterBar';
 import ProductModal from '../../components/products/ProductModal';
 import ProductDeleteConfirmModal from '../../components/products/ProductDeleteConfirmModal';
 import ProductViewModal from '../../components/products/ProductViewModal';
-import { AlertCircle, RefreshCw, PlusSquare } from 'lucide-react';
+import { PlusSquare } from 'lucide-react';
 
 export default function ProductPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [searchMode, setSearchMode] = useState('ID');
   const [viewMode, setViewMode] = useState('table');
@@ -25,14 +25,13 @@ export default function ProductPage() {
 
   const fetchProducts = async () => {
     setLoading(true);
-    setErrorMsg('');
 
     try {
       const data = await productService.getAllProducts();
       setProducts(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch products:', error);
-      setErrorMsg(error.message || 'Unable to load products from backend.');
+      toast.error(error.message || 'Unable to load products from backend.');
       setProducts([]);
     } finally {
       setLoading(false);
@@ -40,6 +39,7 @@ export default function ProductPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchProducts();
   }, []);
 
@@ -58,14 +58,17 @@ export default function ProductPage() {
     try {
       if (selectedProduct) {
         await productService.updateProduct(selectedProduct.productId || selectedProduct.id, productData);
+        toast.success('Product updated successfully!');
       } else {
         await productService.createProduct(productData);
+        toast.success('Product created successfully!');
       }
       setIsProductModalOpen(false);
       setSelectedProduct(null);
       await fetchProducts();
     } catch (error) {
-      throw error;
+      console.error('Failed to save product:', error);
+      toast.error(error.message || 'Failed to save product.');
     } finally {
       setProductActionLoading(false);
     }
@@ -81,12 +84,13 @@ export default function ProductPage() {
     setDeleteLoading(true);
     try {
       await productService.deleteProduct(productToDelete.productId || productToDelete.id);
+      toast.success('Product deleted successfully!');
       setIsDeleteProductModalOpen(false);
       setProductToDelete(null);
       await fetchProducts();
     } catch (error) {
       console.error('Failed to delete product:', error);
-      setErrorMsg(error.message || 'Unable to delete product.');
+      toast.error(error.message || 'Unable to delete product.');
     } finally {
       setDeleteLoading(false);
     }
@@ -119,8 +123,8 @@ export default function ProductPage() {
   }, [products, searchTerm, searchMode]);
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
-      <main className="flex-1 p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
+    <div className="flex-1 flex flex-col min-w-0 min-h-0">
+      <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
           <span>Admin</span>
           <span>&gt;</span>
@@ -139,29 +143,10 @@ export default function ProductPage() {
             onClick={handleOpenAddProduct}
             className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white shadow-md transition hover:bg-[#0F766E]"
           >
-            <PlusSquare className="w-4 h-4" />
+            <PlusSquare className="h-4 w-4" />
             Add Product
           </button>
         </div>
-
-        {errorMsg && (
-          <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl flex items-center justify-between shadow-2xs">
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />
-              <div>
-                <span className="font-bold block">Backend Connection Error</span>
-                <span className="text-slate-600">{errorMsg}</span>
-              </div>
-            </div>
-            <button
-              onClick={fetchProducts}
-              className="px-3 py-1.5 bg-white border border-rose-200 text-rose-700 font-bold rounded-xl hover:bg-rose-100 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-              <span>Retry</span>
-            </button>
-          </div>
-        )}
 
         <ProductFilterBar
           searchTerm={searchTerm}

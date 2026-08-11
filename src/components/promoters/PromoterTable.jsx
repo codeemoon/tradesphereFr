@@ -1,4 +1,3 @@
-import React from 'react';
 import { Eye, Edit2, Trash2, RefreshCw, Phone, Mail, MapPin } from 'lucide-react';
 
 const getInitials = (name) => {

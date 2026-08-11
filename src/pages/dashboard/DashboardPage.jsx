@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import Sidebar, { navItems as sidebarNavItems } from '../../components/layout/Sidebar';
+import { useState, useEffect, useMemo } from 'react';
+import toast from 'react-hot-toast';
+import Sidebar from '../../components/layout/Sidebar';
 import Header from '../../components/layout/Header';
 import EmployeeStats from '../../components/employees/EmployeeStats';
 import EmployeeFilterBar from '../../components/employees/EmployeeFilterBar';
@@ -9,12 +10,14 @@ import DeleteConfirmModal from '../../components/employees/DeleteConfirmModal';
 import EmployeeViewModal from '../../components/employees/EmployeeViewModal';
 import ProductPage from './ProductPage';
 import PromoterPage from '../promoters/PromoterPage';
+import PromoterRetailersPage from '../promoters/PromoterRetailersPage';
+import RetailerPage from '../retailers/RetailerPage';
 import { employeeService } from '../../services/employeeService';
-import { UserPlus, AlertCircle, RefreshCw } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 
 export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState(() => {
-    return localStorage.getItem('dashboardActiveTab') || sidebarNavItems[0]?.name || 'Employees';
+    return localStorage.getItem('dashboardActiveTab') || 'Employees';
   });
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const storedValue = localStorage.getItem('dashboardSidebarOpen');
@@ -22,7 +25,6 @@ export default function DashboardPage() {
   });
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
 
   // Filters & Search
   const [searchTerm, setSearchTerm] = useState('');
@@ -45,7 +47,6 @@ export default function DashboardPage() {
   // Execute targeted backend API finding call
   const handleFindEmployee = async (mode = searchMode, term = searchTerm) => {
     setLoading(true);
-    setErrorMsg('');
     try {
       const q = term.trim();
       let data;
@@ -86,7 +87,7 @@ export default function DashboardPage() {
         const allData = await employeeService.getAllEmployees();
         setEmployees(Array.isArray(allData) ? allData : []);
       } catch {
-        setErrorMsg(err.message || 'Unable to connect to employee backend service.');
+        toast.error(err.message || 'Unable to connect to employee backend service.');
         setEmployees([]);
       }
     } finally {
@@ -104,6 +105,7 @@ export default function DashboardPage() {
   }, [sidebarOpen]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     handleFindEmployee('ID', '');
   }, []);
 
@@ -165,14 +167,17 @@ export default function DashboardPage() {
       if (selectedEmployee) {
         // Update existing employee
         await employeeService.updateEmployee(formData.employeeId, formData);
+        toast.success('Employee updated successfully!');
       } else {
         // Create new employee
         await employeeService.createEmployee(formData);
+        toast.success('Employee created successfully!');
       }
       setIsModalOpen(false);
       await handleFindEmployee(searchMode, searchTerm);
     } catch (err) {
-      throw err;
+      console.error('Failed to save employee:', err);
+      toast.error(err.message || 'Failed to save employee.');
     } finally {
       setActionLoading(false);
     }
@@ -189,11 +194,12 @@ export default function DashboardPage() {
     setActionLoading(true);
     try {
       await employeeService.deleteEmployee(employeeToDelete.employeeId || employeeToDelete.id);
+      toast.success('Employee deleted successfully!');
       setIsDeleteModalOpen(false);
       setEmployeeToDelete(null);
       await handleFindEmployee(searchMode, searchTerm);
     } catch (err) {
-      alert(err.message || 'Failed to delete employee record.');
+      toast.error(err.message || 'Failed to delete employee record.');
     } finally {
       setActionLoading(false);
     }
@@ -226,8 +232,17 @@ export default function DashboardPage() {
             onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
           />
 
-          {/* Scrollable Content Body */}
-          <main className="flex-1 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
+          {/* Scrollable Content Body — switches page content based on active sidebar tab */}
+          {activeTab === 'Products' ? (
+            <ProductPage />
+          ) : activeTab === 'Promoters' ? (
+            <PromoterPage />
+          ) : activeTab === 'Get your Retailers' ? (
+            <PromoterRetailersPage />
+          ) : activeTab === 'Retailers' ? (
+            <RetailerPage />
+          ) : (
+            <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
             {/* Breadcrumbs */}
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
               <span>Admin</span>
@@ -254,26 +269,6 @@ export default function DashboardPage() {
                 <span>Add New Employee</span>
               </button>
             </div>
-
-            {/* Error Banner if API call fails */}
-            {errorMsg && (
-              <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl flex items-center justify-between shadow-2xs">
-                <div className="flex items-center gap-2.5">
-                  <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />
-                  <div>
-                    <span className="font-bold block">Backend Connection Error</span>
-                    <span className="text-slate-600">{errorMsg}</span>
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleFindEmployee('ALL', '')}
-                  className="px-3 py-1.5 bg-white border border-rose-200 text-rose-700 font-bold rounded-xl hover:bg-rose-100 transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                  <span>Retry All</span>
-                </button>
-              </div>
-            )}
 
             {/* Top 4 Stat Cards */}
             <EmployeeStats employees={employees} />
@@ -308,7 +303,8 @@ export default function DashboardPage() {
               onDelete={handleOpenDeleteModal}
               onView={handleOpenViewModal}
             />
-          </main>
+            </main>
+          )}
         </div>
       </div>
 

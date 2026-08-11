@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
 import PromoterFilterBar from '../../components/promoters/PromoterFilterBar';
 import PromoterTable from '../../components/promoters/PromoterTable';
 import PromoterModal from '../../components/promoters/PromoterModal';
 import PromoterViewModal from '../../components/promoters/PromoterViewModal';
 import PromoterDeleteConfirmModal from '../../components/promoters/PromoterDeleteConfirmModal';
 import { promoterService } from '../../services/promoterService';
-import { AlertCircle, PlusSquare, RefreshCw } from 'lucide-react';
+import { PlusSquare } from 'lucide-react';
 
 export default function PromoterPage() {
   const [promoters, setPromoters] = useState([]);
@@ -13,7 +14,6 @@ export default function PromoterPage() {
   const [searchMode, setSearchMode] = useState('ID');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -22,14 +22,13 @@ export default function PromoterPage() {
 
   const fetchPromoters = async () => {
     setLoading(true);
-    setErrorMsg('');
 
     try {
       const data = await promoterService.getAllPromoters();
       setPromoters(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch promoters:', error);
-      setErrorMsg(error.message || 'Unable to load promoters from backend.');
+      toast.error(error.message || 'Unable to load promoters from backend.');
       setPromoters([]);
     } finally {
       setLoading(false);
@@ -37,6 +36,7 @@ export default function PromoterPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchPromoters();
   }, []);
 
@@ -89,15 +89,17 @@ export default function PromoterPage() {
     try {
       if (selectedPromoter) {
         await promoterService.updatePromoter(selectedPromoter.promoterId || selectedPromoter.id, payload);
+        toast.success('Promoter updated successfully!');
       } else {
         await promoterService.createPromoter(payload);
+        toast.success('Promoter created successfully!');
       }
       setIsModalOpen(false);
       setSelectedPromoter(null);
       await fetchPromoters();
     } catch (error) {
       console.error('Failed to save promoter:', error);
-      throw error;
+      toast.error(error.message || 'Failed to save promoter.');
     } finally {
       setSubmitting(false);
     }
@@ -108,20 +110,21 @@ export default function PromoterPage() {
     setSubmitting(true);
     try {
       await promoterService.deletePromoter(selectedPromoter.promoterId || selectedPromoter.id);
+      toast.success('Promoter deleted successfully!');
       setIsDeleteModalOpen(false);
       setSelectedPromoter(null);
       await fetchPromoters();
     } catch (error) {
       console.error('Failed to delete promoter:', error);
-      setErrorMsg(error.message || 'Unable to delete promoter.');
+      toast.error(error.message || 'Unable to delete promoter.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
-      <main className="flex-1 p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
+    <div className="flex-1 flex flex-col min-w-0 min-h-0">
+      <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
           <span>Admin</span>
           <span>&gt;</span>
@@ -142,26 +145,6 @@ export default function PromoterPage() {
             Add Promoter
           </button>
         </div>
-
-        {errorMsg && (
-          <div className="mb-6 flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 shadow-2xs">
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-5 w-5 shrink-0 text-rose-500" />
-              <div>
-                <span className="block font-bold">Backend Connection Error</span>
-                <span className="text-slate-600">{errorMsg}</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={fetchPromoters}
-              className="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 font-bold text-rose-700 transition hover:bg-rose-100"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Retry</span>
-            </button>
-          </div>
-        )}
 
         <PromoterFilterBar
           searchTerm={searchTerm}
@@ -191,7 +174,11 @@ export default function PromoterPage() {
         loading={submitting}
       />
 
-      <PromoterViewModal isOpen={isViewModalOpen} onClose={() => setIsViewModalOpen(false)} promoter={selectedPromoter} />
+      <PromoterViewModal
+        isOpen={isViewModalOpen}
+        onClose={() => setIsViewModalOpen(false)}
+        promoter={selectedPromoter}
+      />
 
       <PromoterDeleteConfirmModal
         isOpen={isDeleteModalOpen}

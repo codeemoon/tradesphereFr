@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import Footer from '../../components/layout/Footer';
-import { Mail, Lock, Eye, EyeOff, Globe, ShieldCheck, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Globe, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -10,18 +11,17 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrorMsg('');
     setSubmitting(true);
 
     try {
       await login(userNameOrEmail.trim(), password.trim());
+      toast.success('Signed in successfully!');
     } catch (err) {
       console.error('Login error:', err);
-      setErrorMsg(err.message || 'Unable to sign in. Please check your credentials.');
+      toast.error(err.message || 'Unable to sign in. Please check your credentials.');
     } finally {
       setSubmitting(false);
     }
@@ -51,12 +51,6 @@ export default function LoginPage() {
 
           {/* Form Area */}
           <div className="px-8 pb-8">
-            {errorMsg && (
-              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2.5">
-                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                <span className="font-medium">{errorMsg}</span>
-              </div>
-            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email / Username Input */}

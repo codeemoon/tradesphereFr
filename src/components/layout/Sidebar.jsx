@@ -1,15 +1,35 @@
-import React from 'react';
+import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserCheck, UserPlus, HelpCircle, LogOut, Globe, ChevronLeft } from 'lucide-react';
+import { Filter, UserCheck, UserPlus, Store, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight } from 'lucide-react';
 
-export const navItems = [
+const navItems = [
   { id: 'employees', name: 'Employees', icon: UserCheck },
   { id: 'products', name: 'Products', icon: Filter },
-  { id: 'promoters', name: 'Promoters', icon: UserPlus },
+  {
+    id: 'promoters',
+    name: 'Promoters',
+    icon: UserPlus,
+    children: [{ id: 'get-your-retailers', name: 'Get your Retailers', icon: Store }],
+  },
+  { id: 'retailers', name: 'Retailers', icon: Store },
 ];
 
-export default function Sidebar({ activeTab, setActiveTab, sidebarOpen, onToggleSidebar }) {
+export default function Sidebar({ activeTab, setActiveTab }) {
   const { logout } = useAuth();
+  const [userToggledPromoters, setUserToggledPromoters] = useState(null);
+
+  // Promoters submenu is open if user manually expanded it or if currently viewing Promoters / Get your Retailers tab
+  const promotersExpanded =
+    userToggledPromoters !== null
+      ? userToggledPromoters
+      : activeTab === 'Promoters' || activeTab === 'Get your Retailers';
+
+  const handleParentClick = (item) => {
+    setActiveTab && setActiveTab(item.name);
+    if (item.children) {
+      setUserToggledPromoters(!promotersExpanded);
+    }
+  };
 
   return (
     <aside className="w-64 bg-[#1E293B] text-slate-300 flex flex-col justify-between shrink-0 h-full select-none border-r border-slate-800 transition-all duration-300 ease-in-out">
@@ -35,22 +55,66 @@ export default function Sidebar({ activeTab, setActiveTab, sidebarOpen, onToggle
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.name;
+            const hasChildren = Boolean(item.children && item.children.length > 0);
+            const isExpanded = hasChildren && promotersExpanded;
 
             return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab && setActiveTab(item.name)}
-                className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                  isActive
-                    ? 'bg-[#334155] text-white shadow-sm font-semibold border-l-4 border-[#0D9488]'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60 cursor-pointer'
-                }`}
-              >
-                <div className={`p-1.5 rounded-lg ${isActive ? 'bg-[#0D9488] text-white' : 'text-slate-400'}`}>
-                  <Icon className="w-4 h-4 shrink-0" />
-                </div>
-                <span>{item.name}</span>
-              </button>
+              <div key={item.id} className="space-y-1">
+                <button
+                  onClick={() => handleParentClick(item)}
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+                    isActive
+                      ? 'bg-[#334155] text-white shadow-sm font-semibold border-l-4 border-[#0D9488]'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60 cursor-pointer'
+                  }`}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className={`p-1.5 rounded-lg ${isActive ? 'bg-[#0D9488] text-white' : 'text-slate-400'}`}>
+                      <Icon className="w-4 h-4 shrink-0" />
+                    </div>
+                    <span>{item.name}</span>
+                  </div>
+
+                  {hasChildren && (
+                    <div className="text-slate-400">
+                      {isExpanded ? (
+                        <ChevronDown className="w-4 h-4 shrink-0 transition-transform duration-200" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 shrink-0 transition-transform duration-200" />
+                      )}
+                    </div>
+                  )}
+                </button>
+
+                {/* Slide-down child items container */}
+                {hasChildren && (
+                  <div
+                    className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                      isExpanded ? 'max-h-40 opacity-100 mt-1 space-y-1' : 'max-h-0 opacity-0 mt-0 pointer-events-none'
+                    }`}
+                  >
+                    {item.children.map((child) => {
+                      const ChildIcon = child.icon;
+                      const isChildActive = activeTab === child.name;
+
+                      return (
+                        <button
+                          key={child.id}
+                          onClick={() => setActiveTab && setActiveTab(child.name)}
+                          className={`w-full flex items-center gap-2.5 pl-9 pr-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                            isChildActive
+                              ? 'bg-[#0D9488]/20 text-[#0D9488] border-l-2 border-[#0D9488]'
+                              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 cursor-pointer'
+                          }`}
+                        >
+                          <ChildIcon className="w-3.5 h-3.5 shrink-0 text-[#0D9488]" />
+                          <span>{child.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>

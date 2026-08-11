@@ -1,4 +1,3 @@
-import React from 'react';
 import { X } from 'lucide-react';
 
 export default function PromoterViewModal({ isOpen, onClose, promoter }) {
@@ -32,7 +31,7 @@ export default function PromoterViewModal({ isOpen, onClose, promoter }) {
           <div className="md:col-span-2"><span className="font-semibold text-slate-900">Address:</span> {promoter.address || 'N/A'}</div>
         </div>
 
-        <div className="flex justify-end border-t border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-end border-t border-slate-200 px-6 py-4 bg-slate-50">
           <button type="button" onClick={onClose} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">Close</button>
         </div>
       </div>
