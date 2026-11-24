@@ -1,101 +1,31 @@
-import { useState, useEffect, useMemo } from 'react';
-import toast from 'react-hot-toast';
+import { useState, useEffect } from 'react';
 import Sidebar from '../../components/layout/Sidebar';
 import Header from '../../components/layout/Header';
-import EmployeeStats from '../../components/employees/EmployeeStats';
-import EmployeeFilterBar from '../../components/employees/EmployeeFilterBar';
-import EmployeeTable from '../../components/employees/EmployeeTable';
-import EmployeeModal from '../../components/employees/EmployeeModal';
-import DeleteConfirmModal from '../../components/employees/DeleteConfirmModal';
-import EmployeeViewModal from '../../components/employees/EmployeeViewModal';
+import { useAuth } from '../../context/AuthContext';
 import ProductPage from './ProductPage';
+import AdminUserRegistrationPage from './AdminUserRegistrationPage';
 import PromoterPage from '../promoters/PromoterPage';
 import PromoterRetailersPage from '../promoters/PromoterRetailersPage';
 import RetailerPage from '../retailers/RetailerPage';
+import KnowYourShopsPage from '../retailers/KnowYourShopsPage';
 import { employeeService } from '../../services/employeeService';
-import { UserPlus } from 'lucide-react';
 
 export default function DashboardPage() {
+  const { user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
+  const isAdmin = currentUser?.role === 'ADMIN';
   const [activeTab, setActiveTab] = useState(() => {
-    return localStorage.getItem('dashboardActiveTab') || 'Employees';
+    const savedTab = localStorage.getItem('dashboardActiveTab');
+    const validTabs = ['Products', 'Promoters', 'Get your Retailers', 'Retailers', 'Know your shops'];
+    if (validTabs.includes(savedTab) || (savedTab === 'Register User' && isAdmin)) {
+      return savedTab;
+    }
+    return 'Products';
   });
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const storedValue = localStorage.getItem('dashboardSidebarOpen');
     return storedValue === null ? true : storedValue === 'true';
   });
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  // Filters & Search
-  const [searchTerm, setSearchTerm] = useState('');
-  const [searchMode, setSearchMode] = useState('ID'); // 'ID' | 'USERNAME' | 'EMAIL'
-  const [roleFilter, setRoleFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [viewMode, setViewMode] = useState('table');
-
-  // Modals state
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState(null); // null = Create, object = Edit
-
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [employeeToDelete, setEmployeeToDelete] = useState(null);
-  const [actionLoading, setActionLoading] = useState(false);
-
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [employeeToView, setEmployeeToView] = useState(null);
-
-  // Execute targeted backend API finding call
-  const handleFindEmployee = async (mode = searchMode, term = searchTerm) => {
-    setLoading(true);
-    try {
-      const q = term.trim();
-      let data;
-
-      if (!q) {
-        // GET http://localhost:8080/api/employees/all
-        data = await employeeService.getAllEmployees();
-      } else if (mode === 'ID') {
-        // GET http://localhost:8080/api/employees/id/{employeeId}
-        try {
-          const result = await employeeService.getEmployeeById(q);
-          data = result ? [result] : [];
-        } catch {
-          data = await employeeService.getAllEmployees();
-        }
-      } else if (mode === 'USERNAME') {
-        // GET http://localhost:8080/api/employees/{userName}
-        try {
-          const result = await employeeService.getEmployeeByUserName(q);
-          data = result ? [result] : [];
-        } catch {
-          data = await employeeService.getAllEmployees();
-        }
-      } else if (mode === 'EMAIL') {
-        // GET http://localhost:8080/api/employees/email/{email}
-        try {
-          const result = await employeeService.getEmployeeByEmail(q);
-          data = result ? [result] : [];
-        } catch {
-          data = await employeeService.getAllEmployees();
-        }
-      }
-
-      setEmployees(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error('Failed to fetch employee record:', err);
-      try {
-        const allData = await employeeService.getAllEmployees();
-        setEmployees(Array.isArray(allData) ? allData : []);
-      } catch {
-        toast.error(err.message || 'Unable to connect to employee backend service.');
-        setEmployees([]);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Persist selected tab across refresh and load employee list
   useEffect(() => {
     localStorage.setItem('dashboardActiveTab', activeTab);
   }, [activeTab]);
@@ -104,111 +34,15 @@ export default function DashboardPage() {
     localStorage.setItem('dashboardSidebarOpen', sidebarOpen);
   }, [sidebarOpen]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    handleFindEmployee('ID', '');
-  }, []);
-
-  // Filtered employees list based on search and selected dropdowns (instant live filtering as user types)
-  const filteredEmployees = useMemo(() => {
-    const query = searchTerm.toLowerCase().trim();
-
-    return employees.filter((emp) => {
-      // Field specific search matching based on "Find Employee By:" selector
-      let matchesSearch = true;
-      if (query) {
-        if (searchMode === 'USERNAME') {
-          const uName = (emp.userName || emp.username || '').toLowerCase();
-          matchesSearch = uName.includes(query);
-        } else if (searchMode === 'EMAIL') {
-          const mail = (emp.email || emp.emailId || '').toLowerCase();
-          matchesSearch = mail.includes(query);
-        } else if (searchMode === 'ID') {
-          const idVal = (emp.employeeId || emp.id || '').toLowerCase();
-          matchesSearch = idVal.includes(query);
-        } else {
-          const name = (emp.employeeName || '').toLowerCase();
-          const uName = (emp.userName || emp.username || '').toLowerCase();
-          const mail = (emp.email || emp.emailId || '').toLowerCase();
-          const idVal = (emp.employeeId || emp.id || '').toLowerCase();
-          matchesSearch = name.includes(query) || uName.includes(query) || mail.includes(query) || idVal.includes(query);
-        }
-      }
-
-      // Role filter match
-      const matchesRole = !roleFilter || emp.role === roleFilter;
-
-      // Status filter match
-      const matchesStatus =
-        !statusFilter ||
-        (statusFilter === 'ACTIVE' && (!emp.employeeStatus || emp.employeeStatus === 'ACTIVE')) ||
-        emp.employeeStatus === statusFilter;
-
-      return matchesSearch && matchesRole && matchesStatus;
-    });
-  }, [employees, searchTerm, roleFilter, statusFilter, searchMode]);
-
-  // Handle Add New Employee modal
-  const handleOpenAddModal = () => {
-    setSelectedEmployee(null);
-    setIsModalOpen(true);
+  const handleCreateUser = async (formData) => {
+    return await employeeService.createEmployee(formData);
   };
 
-  // Handle Edit Employee modal
-  const handleOpenEditModal = (emp) => {
-    setSelectedEmployee(emp);
-    setIsModalOpen(true);
-  };
-
-  // Handle Save / Update Form Submission
-  const handleSaveEmployee = async (formData) => {
-    setActionLoading(true);
-    try {
-      if (selectedEmployee) {
-        // Update existing employee
-        await employeeService.updateEmployee(formData.employeeId, formData);
-        toast.success('Employee updated successfully!');
-      } else {
-        // Create new employee
-        await employeeService.createEmployee(formData);
-        toast.success('Employee created successfully!');
-      }
-      setIsModalOpen(false);
-      await handleFindEmployee(searchMode, searchTerm);
-    } catch (err) {
-      console.error('Failed to save employee:', err);
-      toast.error(err.message || 'Failed to save employee.');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  // Handle Delete Employee modal
-  const handleOpenDeleteModal = (emp) => {
-    setEmployeeToDelete(emp);
-    setIsDeleteModalOpen(true);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!employeeToDelete) return;
-    setActionLoading(true);
-    try {
-      await employeeService.deleteEmployee(employeeToDelete.employeeId || employeeToDelete.id);
-      toast.success('Employee deleted successfully!');
-      setIsDeleteModalOpen(false);
-      setEmployeeToDelete(null);
-      await handleFindEmployee(searchMode, searchTerm);
-    } catch (err) {
-      toast.error(err.message || 'Failed to delete employee record.');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  // Handle View Employee detail modal
-  const handleOpenViewModal = (emp) => {
-    setEmployeeToView(emp);
-    setIsViewModalOpen(true);
+  const handleSetActiveTab = (tab) => {
+    if (tab === 'Register User' && !isAdmin) return;
+    if (tab !== 'Register User' && tab !== 'Products' && tab !== 'Promoters'
+      && tab !== 'Get your Retailers' && tab !== 'Retailers' && tab !== 'Know your shops') return;
+    setActiveTab(tab);
   };
 
   return (
@@ -217,7 +51,7 @@ export default function DashboardPage() {
       <div className={`relative flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${sidebarOpen ? 'w-64' : 'w-0'} h-full`}>
         <Sidebar
           activeTab={activeTab}
-          setActiveTab={setActiveTab}
+          setActiveTab={handleSetActiveTab}
           sidebarOpen={sidebarOpen}
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
         />
@@ -233,7 +67,9 @@ export default function DashboardPage() {
           />
 
           {/* Scrollable Content Body — switches page content based on active sidebar tab */}
-          {activeTab === 'Products' ? (
+          {activeTab === 'Register User' && isAdmin ? (
+            <AdminUserRegistrationPage currentUser={currentUser} onSubmit={handleCreateUser} />
+          ) : activeTab === 'Products' ? (
             <ProductPage />
           ) : activeTab === 'Promoters' ? (
             <PromoterPage />
@@ -241,97 +77,14 @@ export default function DashboardPage() {
             <PromoterRetailersPage />
           ) : activeTab === 'Retailers' ? (
             <RetailerPage />
+          ) : activeTab === 'Know your shops' ? (
+            <KnowYourShopsPage />
           ) : (
-            <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
-            {/* Breadcrumbs */}
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
-              <span>Admin</span>
-              <span>&gt;</span>
-              <span className="text-slate-700">Employee Directory</span>
-            </div>
-
-            {/* Page Heading & CTA Button */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                  Employee Directory
-                </h1>
-                <p className="text-xs sm:text-sm font-medium text-slate-500 mt-1">
-                  Manage workforce allocation, roles, and organizational performance across departments.
-                </p>
-              </div>
-
-              <button
-                onClick={handleOpenAddModal}
-                className="px-5 py-2.5 bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 self-start sm:self-auto active:scale-95"
-              >
-                <UserPlus className="w-4 h-4 shrink-0" />
-                <span>Add New Employee</span>
-              </button>
-            </div>
-
-            {/* Top 4 Stat Cards */}
-            <EmployeeStats employees={employees} />
-
-            {/* Filter & Control Bar */}
-            <EmployeeFilterBar
-              roleFilter={roleFilter}
-              setRoleFilter={setRoleFilter}
-              statusFilter={statusFilter}
-              setStatusFilter={setStatusFilter}
-              searchMode={searchMode}
-              setSearchMode={setSearchMode}
-              searchTerm={searchTerm}
-              setSearchTerm={setSearchTerm}
-              onClearFilters={() => {
-                setRoleFilter('');
-                setStatusFilter('');
-                setSearchTerm('');
-                setSearchMode('ID');
-              }}
-              showingCount={filteredEmployees.length}
-              totalCount={employees.length}
-              viewMode={viewMode}
-              setViewMode={setViewMode}
-            />
-
-            {/* Main Employee Table */}
-            <EmployeeTable
-              employees={filteredEmployees}
-              loading={loading}
-              onEdit={handleOpenEditModal}
-              onDelete={handleOpenDeleteModal}
-              onView={handleOpenViewModal}
-            />
-            </main>
+            <ProductPage />
           )}
         </div>
       </div>
 
-      {/* Add / Edit Employee Modal */}
-      <EmployeeModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSubmit={handleSaveEmployee}
-        employee={selectedEmployee}
-        loading={actionLoading}
-      />
-
-      {/* Delete Confirmation Modal */}
-      <DeleteConfirmModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={handleConfirmDelete}
-        employee={employeeToDelete}
-        loading={actionLoading}
-      />
-
-      {/* View Detail Modal */}
-      <EmployeeViewModal
-        isOpen={isViewModalOpen}
-        onClose={() => setIsViewModalOpen(false)}
-        employee={employeeToView}
-      />
     </div>
   );
 }

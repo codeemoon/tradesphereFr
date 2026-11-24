@@ -6,15 +6,23 @@ export const productService = {
   },
 
   getProductByProductId: async (productId) => {
-    return await fetchApi(`/products/prId/${encodeURIComponent(productId)}`);
+    return await fetchApi(`/products/details/${encodeURIComponent(productId)}`);
   },
 
   getProductByProductName: async (productName) => {
-    return await fetchApi(`/products/name/${encodeURIComponent(productName)}`);
+    try {
+      return await fetchApi(`/products/name/${encodeURIComponent(productName)}`);
+    } catch {
+      return null;
+    }
   },
 
   getProductBySkuCode: async (skuCode) => {
-    return await fetchApi(`/products/code/${encodeURIComponent(skuCode)}`);
+    try {
+      return await fetchApi(`/products/code/${encodeURIComponent(skuCode)}`);
+    } catch {
+      return null;
+    }
   },
 
   createProduct: async (productData) => {
@@ -25,14 +33,14 @@ export const productService = {
   },
 
   updateProduct: async (productId, productData) => {
-    return await fetchApi(`/products/Id/${encodeURIComponent(productId)}`, {
+    return await fetchApi(`/products/update/${encodeURIComponent(productId)}`, {
       method: 'PUT',
       body: JSON.stringify(productData),
     });
   },
 
-  deleteProduct: async (productId) => {
-    return await fetchApi(`/products/del/${encodeURIComponent(productId)}`, {
+  deleteProduct: async (skuCode) => {
+    return await fetchApi(`/products/delete/${encodeURIComponent(skuCode)}`, {
       method: 'DELETE',
     });
   },

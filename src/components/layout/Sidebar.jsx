@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserCheck, UserPlus, Store, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight } from 'lucide-react';
+import { Filter, UserPlus, Store, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight } from 'lucide-react';
 
 const navItems = [
-  { id: 'employees', name: 'Employees', icon: UserCheck },
+  { id: 'register-user', name: 'Register User', icon: UserPlus, adminOnly: true },
   { id: 'products', name: 'Products', icon: Filter },
   {
     id: 'promoters',
@@ -11,23 +11,38 @@ const navItems = [
     icon: UserPlus,
     children: [{ id: 'get-your-retailers', name: 'Get your Retailers', icon: Store }],
   },
-  { id: 'retailers', name: 'Retailers', icon: Store },
+  {
+    id: 'retailers',
+    name: 'Retailers',
+    icon: Store,
+    children: [{ id: 'know-your-shops', name: 'Know your shops', icon: Store }],
+  },
 ];
 
 export default function Sidebar({ activeTab, setActiveTab }) {
-  const { logout } = useAuth();
+  const { logout, user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
+  const isAdmin = currentUser?.role === 'ADMIN';
+  const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdmin);
   const [userToggledPromoters, setUserToggledPromoters] = useState(null);
+  const [userToggledRetailers, setUserToggledRetailers] = useState(null);
 
-  // Promoters submenu is open if user manually expanded it or if currently viewing Promoters / Get your Retailers tab
   const promotersExpanded =
     userToggledPromoters !== null
       ? userToggledPromoters
       : activeTab === 'Promoters' || activeTab === 'Get your Retailers';
 
+  const retailersExpanded =
+    userToggledRetailers !== null
+      ? userToggledRetailers
+      : activeTab === 'Retailers' || activeTab === 'Know your shops';
+
   const handleParentClick = (item) => {
     setActiveTab && setActiveTab(item.name);
-    if (item.children) {
+    if (item.id === 'promoters') {
       setUserToggledPromoters(!promotersExpanded);
+    } else if (item.id === 'retailers') {
+      setUserToggledRetailers(!retailersExpanded);
     }
   };
 
@@ -52,11 +67,13 @@ export default function Sidebar({ activeTab, setActiveTab }) {
 
         {/* Navigation Menu */}
         <nav className="p-4 space-y-1.5 mt-2">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.name;
             const hasChildren = Boolean(item.children && item.children.length > 0);
-            const isExpanded = hasChildren && promotersExpanded;
+            const isExpanded =
+              hasChildren &&
+              (item.id === 'promoters' ? promotersExpanded : item.id === 'retailers' ? retailersExpanded : false);
 
             return (
               <div key={item.id} className="space-y-1">

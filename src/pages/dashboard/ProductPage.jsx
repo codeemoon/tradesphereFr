@@ -7,12 +7,16 @@ import ProductModal from '../../components/products/ProductModal';
 import ProductDeleteConfirmModal from '../../components/products/ProductDeleteConfirmModal';
 import ProductViewModal from '../../components/products/ProductViewModal';
 import { PlusSquare } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 export default function ProductPage() {
+  const { user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
+  const isAdmin = currentUser?.role === 'ADMIN';
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [searchMode, setSearchMode] = useState('ID');
+  const [searchMode, setSearchMode] = useState('SKU');
   const [viewMode, setViewMode] = useState('table');
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -44,20 +48,28 @@ export default function ProductPage() {
   }, []);
 
   const handleOpenAddProduct = () => {
+    if (!isAdmin) return;
     setSelectedProduct(null);
     setIsProductModalOpen(true);
   };
 
-  const handleOpenEditProduct = (product) => {
-    setSelectedProduct(product);
-    setIsProductModalOpen(true);
+  const handleOpenEditProduct = async (product) => {
+    if (!isAdmin) return;
+    try {
+      const fullProduct = await productService.getProductByProductId(product.id);
+      setSelectedProduct(fullProduct);
+      setIsProductModalOpen(true);
+    } catch (error) {
+      console.error('Failed to fetch product details:', error);
+      toast.error(error.message || 'Unable to load product details.');
+    }
   };
 
   const handleSaveProduct = async (productData) => {
     setProductActionLoading(true);
     try {
       if (selectedProduct) {
-        await productService.updateProduct(selectedProduct.productId || selectedProduct.id, productData);
+        await productService.updateProduct(selectedProduct.id, productData);
         toast.success('Product updated successfully!');
       } else {
         await productService.createProduct(productData);
@@ -75,15 +87,16 @@ export default function ProductPage() {
   };
 
   const handleOpenDeleteProduct = (product) => {
+    if (!isAdmin) return;
     setProductToDelete(product);
     setIsDeleteProductModalOpen(true);
   };
 
   const handleConfirmDeleteProduct = async () => {
-    if (!productToDelete) return;
+    if (!isAdmin || !productToDelete) return;
     setDeleteLoading(true);
     try {
-      await productService.deleteProduct(productToDelete.productId || productToDelete.id);
+      await productService.deleteProduct(productToDelete.skuCode);
       toast.success('Product deleted successfully!');
       setIsDeleteProductModalOpen(false);
       setProductToDelete(null);
@@ -105,18 +118,18 @@ export default function ProductPage() {
     const query = searchTerm.toLowerCase().trim();
     return products.filter((product) => {
       if (!query) return true;
-      if (searchMode === 'ID') {
-        return (product.productId || '').toLowerCase().includes(query);
-      }
       if (searchMode === 'NAME') {
-        return (product.productName || '').toLowerCase().includes(query);
+        return (product.name || '').toLowerCase().includes(query);
+      }
+      if (searchMode === 'CATEGORY') {
+        return (product.category || '').toLowerCase().includes(query);
       }
       if (searchMode === 'SKU') {
         return (product.skuCode || '').toLowerCase().includes(query);
       }
       return (
-        (product.productId || '').toLowerCase().includes(query) ||
-        (product.productName || '').toLowerCase().includes(query) ||
+        (product.name || '').toLowerCase().includes(query) ||
+        (product.category || '').toLowerCase().includes(query) ||
         (product.skuCode || '').toLowerCase().includes(query)
       );
     });
@@ -138,14 +151,16 @@ export default function ProductPage() {
               View and manage your product list from the attached backend service.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleOpenAddProduct}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white shadow-md transition hover:bg-[#0F766E]"
-          >
-            <PlusSquare className="h-4 w-4" />
-            Add Product
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleOpenAddProduct}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white shadow-md transition hover:bg-[#0F766E]"
+            >
+              <PlusSquare className="h-4 w-4" />
+              Add Product
+            </button>
+          )}
         </div>
 
         <ProductFilterBar
@@ -162,20 +177,21 @@ export default function ProductPage() {
         <ProductTable
           products={filteredProducts}
           loading={loading}
-          viewMode={viewMode}
+          isAdmin={isAdmin}
           onView={handleOpenViewProduct}
           onEdit={handleOpenEditProduct}
           onDelete={handleOpenDeleteProduct}
         />
       </main>
 
-      <ProductModal
-        isOpen={isProductModalOpen}
-        onClose={() => setIsProductModalOpen(false)}
-        onSubmit={handleSaveProduct}
-        product={selectedProduct}
-        loading={productActionLoading}
-      />
+      {isAdmin && isProductModalOpen && (
+        <ProductModal
+          onClose={() => setIsProductModalOpen(false)}
+          onSubmit={handleSaveProduct}
+          product={selectedProduct}
+          loading={productActionLoading}
+        />
+      )}
 
       <ProductViewModal
         isOpen={isProductViewOpen}
@@ -184,7 +200,7 @@ export default function ProductPage() {
       />
 
       <ProductDeleteConfirmModal
-        isOpen={isDeleteProductModalOpen}
+        isOpen={isAdmin && isDeleteProductModalOpen}
         onClose={() => setIsDeleteProductModalOpen(false)}
         onConfirm={handleConfirmDeleteProduct}
         product={productToDelete}

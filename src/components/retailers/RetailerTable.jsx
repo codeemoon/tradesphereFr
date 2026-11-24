@@ -77,41 +77,45 @@ export default function RetailerTable({ retailers = [], onView, onEdit, onDelete
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs sm:text-sm font-medium">
-            {retailers.map((retailer) => (
-              <tr key={retailer.id || retailer.retailerId} className="transition-colors hover:bg-slate-50/80">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-slate-700 text-xs font-bold text-white shadow-xs">
-                      {getInitials(retailer.shopName)}
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-800">{retailer.shopName || 'Unnamed Retailer'}</h4>
-                      <div className="mt-0.5 text-[11px] font-semibold text-slate-400">
-                        {retailer.retailerId || 'N/A'} {retailer.ownerName ? `\u00b7 ${retailer.ownerName}` : ''}
+            {retailers.map((retailer) => {
+              const displayName = retailer.shopName || retailer.retailerName || 'Unnamed Retailer';
+              const locationStr = [retailer.city, retailer.state].filter(Boolean).join(', ') || retailer.address || 'N/A';
+
+              return (
+                <tr key={retailer.id || retailer.retailerId} className="transition-colors hover:bg-slate-50/80">
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-slate-700 text-xs font-bold text-white shadow-xs">
+                        {getInitials(displayName)}
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-800">{displayName}</h4>
+                        <div className="mt-0.5 text-[11px] font-semibold text-slate-400">
+                          {retailer.retailerId || 'N/A'} {retailer.ownerName ? `\u00b7 ${retailer.ownerName}` : ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </td>
+                  </td>
 
-                <td className="px-6 py-4 text-slate-600">
-                  <div className="flex items-center gap-1.5 font-medium">
-                    <Phone className="h-3.5 w-3.5 text-slate-400" />
-                    <span>{retailer.phoneNumber || 'N/A'}</span>
-                  </div>
-                  <div className="mt-1 flex items-center gap-1.5 font-medium">
-                    <Mail className="h-3.5 w-3.5 text-slate-400" />
-                    <span>{retailer.email || 'N/A'}</span>
-                  </div>
-                </td>
+                  <td className="px-6 py-4 text-slate-600">
+                    <div className="flex items-center gap-1.5 font-medium">
+                      <Phone className="h-3.5 w-3.5 text-slate-400" />
+                      <span>{retailer.phoneNumber || 'N/A'}</span>
+                    </div>
+                    {retailer.email && (
+                      <div className="mt-1 flex items-center gap-1.5 font-medium">
+                        <Mail className="h-3.5 w-3.5 text-slate-400" />
+                        <span>{retailer.email}</span>
+                      </div>
+                    )}
+                  </td>
 
-                <td className="px-6 py-4 text-slate-600">
-                  <div className="flex items-center gap-1.5 font-medium">
-                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                    <span>
-                      {[retailer.city, retailer.state].filter(Boolean).join(', ') || 'N/A'}
-                    </span>
-                  </div>
-                </td>
+                  <td className="px-6 py-4 text-slate-600">
+                    <div className="flex items-center gap-1.5 font-medium">
+                      <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="truncate max-w-[200px]" title={locationStr}>{locationStr}</span>
+                    </div>
+                  </td>
 
                 <td className="px-6 py-4">{getTypeBadge(retailer.retailerType)}</td>
 
@@ -146,7 +150,8 @@ export default function RetailerTable({ retailers = [], onView, onEdit, onDelete
                   </div>
                 </td>
               </tr>
-            ))}
+            );
+          })}
           </tbody>
         </table>
       </div>

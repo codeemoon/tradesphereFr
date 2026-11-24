@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { Store, Search, UserCheck, Phone, MapPin, RefreshCw, Sparkles, Building2 } from 'lucide-react';
 import { retailerService } from '../../services/retailerService';
 import { promoterService } from '../../services/promoterService';
+import { outletService } from '../../services/outletService';
 
 const getStatusBadge = (status = 'ACTIVE') => {
   const normalized = (status || 'ACTIVE').toUpperCase();
@@ -36,36 +37,59 @@ export default function PromoterRetailersPage() {
     setLoading(true);
     try {
       let list = [];
+      const lowerPid = pid.toLowerCase();
+
+      // 1. Try dedicated GET /api/retailers/rt/{promoterId}
       try {
-        // Primary API Call: GET /api/retailers/rt/{promoterId}
         const data = await retailerService.getRetailersByPromoterId(pid);
-        list = Array.isArray(data) ? data : data ? [data] : [];
+        if (Array.isArray(data) && data.length > 0) {
+          list = data;
+        }
       } catch (primaryErr) {
-        console.warn('Dedicated GET /api/retailers/rt/{promoterId} call warning:', primaryErr);
+        console.warn('Dedicated GET /api/retailers/rt/{promoterId} call failed:', primaryErr);
       }
 
-      // Fallback: If primary endpoint returned empty array or errored, scan all retailers
+      // 2. Fetch outlets for this promoter ID to get connected outlet IDs
+      let promoterOutletIds = new Set();
+      try {
+        const outlets = await outletService.getOutletsByPromoterId(pid);
+        if (Array.isArray(outlets)) {
+          outlets.forEach((o) => {
+            if (o.outletId) promoterOutletIds.add(String(o.outletId).toLowerCase());
+          });
+        }
+      } catch {
+        // ignore if outlets endpoint fails
+      }
+
+      // 3. Scan all retailers and strictly filter connected ones
       if (list.length === 0) {
         try {
           const allRetailers = await retailerService.getAllRetailers();
-          if (Array.isArray(allRetailers)) {
-            const lowerPid = pid.toLowerCase();
-            list = allRetailers.filter(
-              (r) =>
-                (r.promoterId && String(r.promoterId).toLowerCase() === lowerPid) ||
-                (r.promoterName && String(r.promoterName).toLowerCase().includes(lowerPid))
-            );
+          if (Array.isArray(allRetailers) && allRetailers.length > 0) {
+            list = allRetailers.filter((r) => {
+              // Direct promoterId match
+              const matchPromoterId = r.promoterId && String(r.promoterId).toLowerCase() === lowerPid;
+              // Direct promoterName match
+              const matchPromoterName = r.promoterName && String(r.promoterName).toLowerCase().includes(lowerPid);
+              // Created by match
+              const matchCreatedBy = r.createdBy && String(r.createdBy).toLowerCase() === lowerPid;
+              // Linked outlet match
+              const matchOutlet = Array.isArray(r.outletIds) && r.outletIds.some((id) => promoterOutletIds.has(String(id).toLowerCase()));
+
+              return matchPromoterId || matchPromoterName || matchCreatedBy || matchOutlet;
+            });
           }
         } catch (fallbackErr) {
-          console.error('Fallback getAllRetailers error:', fallbackErr);
+          console.error('Error fetching retailers:', fallbackErr);
         }
       }
 
       setRetailers(list);
       if (list.length > 0) {
-        toast.success(`Successfully loaded ${list.length} retailer(s) for Promoter ID "${pid}".`);
+        toast.success(`Loaded ${list.length} connected retailer(s) for Promoter ID "${pid}".`);
       } else {
-        toast.error(`No retailers found for Promoter ID "${pid}".`);
+        toast.error(`No connected retailers found for Promoter ID "${pid}".`);
       }
     } catch (err) {
       console.error('Failed to fetch retailers for promoter:', err);

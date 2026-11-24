@@ -4,8 +4,10 @@ export const fetchApi = async (endpoint, options = {}) => {
   const token = localStorage.getItem('accessToken');
 
   const headers = {
-    'Content-Type': 'application/json',
-    ...(token && { Authorization: `Bearer ${token}` }),
+    ...(options.method && options.method !== 'GET' && options.method !== 'HEAD'
+      ? { 'Content-Type': 'application/json' }
+      : {}),
+    ...(token && !endpoint.includes('/auth/login') && { Authorization: `Bearer ${token}` }),
     ...options.headers,
   };
 
@@ -13,6 +15,19 @@ export const fetchApi = async (endpoint, options = {}) => {
     ...options,
     headers,
   });
+
+  // Only auto-logout on 401 if it's explicitly an auth-verification endpoint like /auth/me or /auth/refresh.
+  // Do NOT auto-logout on general data endpoints: in Spring Boot, unmapped endpoints forward to
+  // /error which returns 401, which would otherwise trigger an immediate logout/reload loop!
+  if (response.status === 401) {
+    if (token && (endpoint.includes('/auth/me') || endpoint.includes('/auth/refresh'))) {
+      console.warn(`[API] 401 on ${endpoint} — session invalid, clearing.`);
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('user');
+      window.location.reload();
+      return;
+    }
+  }
 
   const responseText = await response.text();
   let data;

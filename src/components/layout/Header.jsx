@@ -1,13 +1,13 @@
-import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Bell, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function Header({ activePage = 'Dashboard', sidebarOpen, onToggleSidebar }) {
   const { user } = useAuth();
+  const profile = user?.user || user;
 
   // Extract display name or fallback
-  const displayName = user?.employeeName || user?.userName || user?.email?.split('@')[0] || 'Alex Mercer';
-  const roleName = user?.role || 'System Admin';
+  const displayName = profile?.fullName || profile?.employeeName || profile?.userName || profile?.email?.split('@')[0] || 'TradeSphere User';
+  const roleName = profile?.role || 'User';
 
   return (
     <header className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between shadow-2xs">

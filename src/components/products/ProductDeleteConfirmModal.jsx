@@ -1,4 +1,3 @@
-import React from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 
 export default function ProductDeleteConfirmModal({ isOpen, onClose, onConfirm, product = null, loading = false }) {
@@ -13,8 +12,8 @@ export default function ProductDeleteConfirmModal({ isOpen, onClose, onConfirm, 
 
         <h3 className="text-lg font-bold text-slate-800 mb-1">Delete Product</h3>
         <p className="text-xs text-slate-500 mb-6">
-          Are you sure you want to delete <span className="font-bold text-slate-800">{product.productName || product.productId}</span> (ID:{' '}
-          <span className="font-mono text-slate-800">{product.productId || product.id}</span>)? This action cannot be undone.
+          Are you sure you want to delete <span className="font-bold text-slate-800">{product.name || product.skuCode}</span> (SKU:{' '}
+          <span className="font-mono text-slate-800">{product.skuCode || 'N/A'}</span>)? This action cannot be undone.
         </p>
 
         <div className="flex items-center justify-center gap-3">

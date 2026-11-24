@@ -1,46 +1,87 @@
 import { fetchApi } from './api';
 
+const mapUserToEmployee = (emp) => {
+  if (!emp) return null;
+  return {
+    ...emp,
+    employeeId: emp.id,
+    employeeName: emp.fullName || emp.userName || 'Unnamed Employee',
+  };
+};
+
 export const employeeService = {
-  // 1. Get all employees: GET http://localhost:8080/api/employees/all
+  // 1. Get all employees: GET /api/users
   getAllEmployees: async () => {
-    return await fetchApi('/employees/all');
+    try {
+      const list = await fetchApi('/users');
+      if (!Array.isArray(list)) return [];
+      return list.map(mapUserToEmployee);
+    } catch {
+      return [];
+    }
   },
 
-  // 2. Get by employee ID: GET http://localhost:8080/api/employees/id/{employeeId}
+  getActiveEmployees: async () => {
+    const list = await fetchApi('/users?status=ACTIVE&limit=500');
+    if (!Array.isArray(list)) {
+      throw new Error('The user list response was not valid.');
+    }
+    return list.map(mapUserToEmployee);
+  },
+
+  // 2. Get by employee ID: GET /api/users/{userId}
   getEmployeeById: async (employeeId) => {
-    return await fetchApi(`/employees/id/${encodeURIComponent(employeeId)}`);
+    try {
+      const result = await fetchApi(`/users/${encodeURIComponent(employeeId)}`);
+      return mapUserToEmployee(result);
+    } catch {
+      return null;
+    }
   },
 
-  // 3. Get by user name: GET http://localhost:8080/api/employees/{userName}
+  // 3. Get by user name: GET /api/users?keyword={userName}
   getEmployeeByUserName: async (userName) => {
-    return await fetchApi(`/employees/${encodeURIComponent(userName)}`);
+    try {
+      const list = await fetchApi(`/users?keyword=${encodeURIComponent(userName)}`);
+      if (!Array.isArray(list) || list.length === 0) return null;
+      return mapUserToEmployee(list[0]);
+    } catch {
+      return null;
+    }
   },
 
-  // 4. Get by email ID: GET http://localhost:8080/api/employees/email/{email}
+  // 4. Get by email ID: GET /api/users?keyword={email}
   getEmployeeByEmail: async (email) => {
-    return await fetchApi(`/employees/email/${encodeURIComponent(email)}`);
+    try {
+      const list = await fetchApi(`/users?keyword=${encodeURIComponent(email)}`);
+      if (!Array.isArray(list) || list.length === 0) return null;
+      return mapUserToEmployee(list[0]);
+    } catch {
+      return null;
+    }
   },
 
-  // Create new employee: POST http://localhost:8080/api/employees/create
+  // Create new employee: POST /api/users/create
   createEmployee: async (employeeData) => {
-    return await fetchApi('/employees/create', {
+    return await fetchApi('/users/create', {
       method: 'POST',
       body: JSON.stringify(employeeData),
     });
   },
 
-  // Update employee: PUT http://localhost:8080/api/employees/update/{employeeId}
+  // Update employee: PUT /api/users/{userId}
   updateEmployee: async (employeeId, employeeData) => {
-    return await fetchApi(`/employees/update/${encodeURIComponent(employeeId)}`, {
+    return await fetchApi(`/users/${encodeURIComponent(employeeId)}`, {
       method: 'PUT',
       body: JSON.stringify(employeeData),
     });
   },
 
-  // Delete employee: DELETE http://localhost:8080/api/employees/del/{employeeId}
+  // Delete employee: PATCH /api/users/{userId}/status
   deleteEmployee: async (employeeId) => {
-    return await fetchApi(`/employees/del/${encodeURIComponent(employeeId)}`, {
-      method: 'DELETE',
+    return await fetchApi(`/users/${encodeURIComponent(employeeId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'DEACTIVATED', statusReason: 'Deactivated via dashboard' }),
     });
   },
 };

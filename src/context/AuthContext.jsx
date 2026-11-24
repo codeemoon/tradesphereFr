@@ -1,22 +1,22 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const savedUser = authService.getCurrentUser();
-    if (savedUser) {
-      setUser(savedUser);
-    }
-    setLoading(false);
-  }, []);
+  const [user, setUser] = useState(() => authService.getCurrentUser());
+  const [loading] = useState(false);
 
   const login = async (userNameOrEmail, password) => {
     const data = await authService.login(userNameOrEmail, password);
+    if (!data.mustChangePassword) {
+      setUser(data);
+    }
+    return data;
+  };
+
+  const completePasswordChange = async (payload) => {
+    const data = await authService.changePassword(payload);
     setUser(data);
     return data;
   };
@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, completePasswordChange, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

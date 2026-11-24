@@ -1,16 +1,6 @@
-import React from 'react';
 import { RefreshCw, Eye, Edit2, Trash2 } from 'lucide-react';
 
-const PlaceholderRow = () => (
-  <tr className="animate-pulse bg-slate-50">
-    <td className="py-4 px-6 h-12 bg-slate-100"></td>
-    <td className="py-4 px-6 h-12 bg-slate-100"></td>
-    <td className="py-4 px-6 h-12 bg-slate-100"></td>
-    <td className="py-4 px-6 h-12 bg-slate-100"></td>
-  </tr>
-);
-
-export default function ProductTable({ products = [], loading = false, viewMode = 'table', onView, onEdit, onDelete }) {
+export default function ProductTable({ products = [], loading = false, isAdmin = false, onView, onEdit, onDelete }) {
   if (loading) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-2xs">
@@ -40,20 +30,29 @@ export default function ProductTable({ products = [], loading = false, viewMode 
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-extrabold text-slate-500 tracking-wider uppercase">
-              <th className="py-3.5 px-6">Product ID</th>
-              <th className="py-3.5 px-6">Name</th>
               <th className="py-3.5 px-6">SKU Code</th>
+              <th className="py-3.5 px-6">Name</th>
+              <th className="py-3.5 px-6">Category</th>
+              <th className="py-3.5 px-6">Unit / Pack</th>
+              <th className="py-3.5 px-6">MRP / Selling Price</th>
               <th className="py-3.5 px-6">Status</th>
               <th className="py-3.5 px-6 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs sm:text-sm font-medium">
             {products.map((product) => (
-              <tr key={product.productId || product.skuCode || product.id} className="hover:bg-slate-50/80 transition-colors">
-                <td className="py-4 px-6 text-slate-900 font-semibold">{product.productId || 'N/A'}</td>
-                <td className="py-4 px-6 text-slate-700">{product.productName || 'Unknown product'}</td>
-                <td className="py-4 px-6 text-slate-700">{product.skuCode || 'N/A'}</td>
-                <td className="py-4 px-6 text-slate-500">{product.status || 'Active'}</td>
+              <tr key={product.id || product.skuCode} className="hover:bg-slate-50/80 transition-colors">
+                <td className="py-4 px-6 font-mono font-semibold text-slate-900">{product.skuCode || 'N/A'}</td>
+                <td className="py-4 px-6 text-slate-700">{product.name || 'Unnamed product'}</td>
+                <td className="py-4 px-6 text-slate-700">{product.category || 'N/A'}</td>
+                <td className="py-4 px-6 text-slate-700">{[product.unit, product.packSize].filter(Boolean).join(' / ') || 'N/A'}</td>
+                <td className="py-4 px-6 text-slate-700">
+                  {product.mrp != null ? `₹${product.mrp}` : 'N/A'}
+                  <span className="block text-[11px] text-slate-400">
+                    Selling: {product.sellingPrice != null ? `₹${product.sellingPrice}` : 'N/A'}
+                  </span>
+                </td>
+                <td className="py-4 px-6 text-slate-500">{product.status || 'N/A'}</td>
                 <td className="py-4 px-6 text-right">
                   <div className="inline-flex items-center justify-end gap-1.5">
                     <button
@@ -64,22 +63,26 @@ export default function ProductTable({ products = [], loading = false, viewMode 
                     >
                       <Eye className="w-4 h-4 shrink-0" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onEdit && onEdit(product)}
-                      className="p-1.5 text-slate-400 hover:text-[#0D9488] hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
-                      title="Edit Product"
-                    >
-                      <Edit2 className="w-4 h-4 shrink-0" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete && onDelete(product)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                      title="Delete Product"
-                    >
-                      <Trash2 className="w-4 h-4 shrink-0" />
-                    </button>
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onEdit && onEdit(product)}
+                          className="p-1.5 text-slate-400 hover:text-[#0D9488] hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
+                          title="Edit Product"
+                        >
+                          <Edit2 className="w-4 h-4 shrink-0" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDelete && onDelete(product)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          title="Delete Product"
+                        >
+                          <Trash2 className="w-4 h-4 shrink-0" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>

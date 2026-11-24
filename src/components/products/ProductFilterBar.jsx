@@ -1,5 +1,4 @@
-import React from 'react';
-import { Search, IdCard, Tag, Sparkles, X } from 'lucide-react';
+import { Search, Tag, Sparkles, Boxes, X } from 'lucide-react';
 
 export default function ProductFilterBar({
   searchTerm = '',
@@ -12,20 +11,21 @@ export default function ProductFilterBar({
   setViewMode,
 }) {
   const searchTabs = [
-    { id: 'ID', label: 'Product ID', icon: IdCard },
     { id: 'NAME', label: 'Name', icon: Tag },
-    { id: 'SKU', label: 'SKU', icon: Sparkles },
+    { id: 'SKU', label: 'SKU Code', icon: Sparkles },
+    { id: 'CATEGORY', label: 'Category', icon: Boxes },
   ];
 
   const getPlaceholder = () => {
     switch (searchMode) {
       case 'NAME':
         return 'Type product name...';
+      case 'CATEGORY':
+        return 'Type product category...';
       case 'SKU':
         return 'Type SKU code...';
-      case 'ID':
       default:
-        return 'Type product ID...';
+        return 'Type SKU code...';
     }
   };
 

@@ -150,22 +150,24 @@ export default function RetailerPage() {
         phone: String(retailer.phoneNumber || '').toLowerCase(),
         city: (retailer.city || '').toLowerCase(),
         state: (retailer.state || '').toLowerCase(),
-        shop: (retailer.shopName || '').toLowerCase(),
+        shop: (retailer.shopName || retailer.retailerName || '').toLowerCase(),
         userName: (retailer.userName || '').toLowerCase(),
         email: (retailer.email || '').toLowerCase(),
         territory: (retailer.territoryId || '').toLowerCase(),
+        address: (retailer.address || '').toLowerCase(),
+        pan: (retailer.panNumber || '').toLowerCase(),
       };
 
-      if (searchMode === 'ID') return matchesStatus && values.id.includes(query);
+      if (searchMode === 'ID') return matchesStatus && (values.id.includes(query) || values.pan.includes(query));
       if (searchMode === 'PHONE') return matchesStatus && values.phone.includes(query);
-      if (searchMode === 'CITY') return matchesStatus && values.city.includes(query);
-      if (searchMode === 'STATE') return matchesStatus && values.state.includes(query);
+      if (searchMode === 'CITY') return matchesStatus && (values.city.includes(query) || values.address.includes(query));
+      if (searchMode === 'STATE') return matchesStatus && (values.state.includes(query) || values.address.includes(query));
       if (searchMode === 'SHOP') return matchesStatus && values.shop.includes(query);
       if (searchMode === 'USERNAME') return matchesStatus && values.userName.includes(query);
       if (searchMode === 'EMAIL') return matchesStatus && values.email.includes(query);
       if (searchMode === 'TERRITORY') return matchesStatus && values.territory.includes(query);
 
-      return matchesStatus && [values.id, values.phone, values.city, values.state, values.shop, values.userName, values.email, values.territory].some((value) => value.includes(query));
+      return matchesStatus && [values.id, values.phone, values.city, values.state, values.shop, values.userName, values.email, values.territory, values.address, values.pan].some((value) => value.includes(query));
     });
   }, [retailers, searchTerm, searchMode, statusFilter]);
 
