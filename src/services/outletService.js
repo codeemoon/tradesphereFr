@@ -1,9 +1,26 @@
 import { fetchApi } from './api';
 
 export const outletService = {
-  // GET /api/outlets/all
+  // GET /api/outlets/getAll
   getAllOutlets: async () => {
-    return await fetchApi('/outlets/all');
+    return await fetchApi('/outlets/getAll');
+  },
+
+  getVisibleOutlets: async () => {
+    const query = new URLSearchParams({ limit: '500' }).toString();
+    return await fetchApi(`/outlets/serach?${query}`);
+  },
+
+  getOutletById: async (outletId) => {
+    return await fetchApi(`/outlets/id/${encodeURIComponent(outletId)}`);
+  },
+
+  getOutletByCode: async (outletCode) => {
+    return await fetchApi(`/outlets/code/${encodeURIComponent(outletCode)}`);
+  },
+
+  getOutletsByBeatId: async (beatId) => {
+    return await fetchApi(`/outlets/beat/${encodeURIComponent(beatId)}`);
   },
 
   // GET /api/outlets/id/{outletId}
@@ -96,11 +113,10 @@ export const outletService = {
     }
   },
 
-  // POST /api/outlets/add
+  // POST /api/outlets/create
   createOutlet: async (outletData) => {
-    return await fetchApi('/outlets/add', {
+    return await fetchApi('/outlets/create', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(outletData),
     });
   },
@@ -129,4 +145,51 @@ export const outletService = {
       method: 'DELETE',
     });
   },
+};
+
+export const getBeatOutletDetails = async (beat) => {
+  const [linkedResult] = await Promise.allSettled([
+    outletService.getOutletsByBeatId(beat.beatId),
+  ]);
+  const linkedOutlets = linkedResult.status === 'fulfilled' ? linkedResult.value : [];
+
+  if (!Array.isArray(linkedOutlets)) {
+    throw new Error('Backend returned an unexpected outlet list for this beat.');
+  }
+  if (linkedOutlets.some((outlet) => !outlet || typeof outlet !== 'object')) {
+    throw new Error('Backend returned an invalid outlet entry for this beat.');
+  }
+
+  const beatReferences = (Array.isArray(beat.outletIds) ? beat.outletIds : [])
+    .filter(Boolean)
+    .filter((reference) => !linkedOutlets.some(
+      (outlet) => outlet.id && outlet.outletCode === reference,
+    ));
+  const outletReferences = [...new Set([
+    ...beatReferences,
+    ...linkedOutlets.map((outlet) => outlet.id || outlet.outletCode).filter(Boolean),
+  ])];
+  const results = await Promise.allSettled(outletReferences.map((reference) => (
+    /^OUT-\d+$/i.test(reference)
+      ? outletService.getOutletByCode(reference)
+      : outletService.getOutletById(reference)
+  )));
+  const failedReferences = results
+    .map((result, index) => (
+      result.status === 'rejected' || !result.value ? outletReferences[index] : null
+    ))
+    .filter(Boolean);
+  const outlets = [...new Map(
+    results
+      .map((result, index) => result.status === 'fulfilled' && result.value
+        ? [result.value.id || result.value.outletCode || outletReferences[index], result.value]
+        : null)
+      .filter(Boolean),
+  ).values()];
+
+  return {
+    outlets,
+    failedReferences,
+    linkedLookupFailed: linkedResult.status === 'rejected',
+  };
 };

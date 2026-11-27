@@ -1,8 +1,39 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserPlus, Store, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight } from 'lucide-react';
+import { Filter, UserPlus, Store, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart } from 'lucide-react';
 
 const navItems = [
+  { id: 'my-beats', name: 'My Beats', icon: MapPinned, roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR'] },
+  {
+    id: 'plan-visits',
+    name: 'Plan Visits',
+    icon: CalendarDays,
+    roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
+  },
+  {
+    id: 'orders',
+    name: 'Orders',
+    icon: ShoppingCart,
+    roles: [
+      'ADMIN',
+      'NATIONAL_HEAD',
+      'REGIONAL_MANAGER',
+      'AREA_MANAGER',
+      'SALES_OFFICER',
+      'SUPERVISOR',
+      'SALES_REPRESENTATIVE',
+      'PROMOTER',
+    ],
+  },
+  { id: 'beats', name: 'Beats', icon: Route, roles: ['ADMIN', 'SALES_OFFICER', 'SUPERVISOR'] },
+  {
+    id: 'outlets',
+    name: 'Outlets',
+    icon: MapPin,
+    roles: ['ADMIN', 'PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
+  },
+  { id: 'territories', name: 'Territories', icon: Map, adminOnly: true },
+  { id: 'visitor-attendance', name: 'Visitor Attendance', icon: ClipboardList, adminOnly: true },
   { id: 'register-user', name: 'Register User', icon: UserPlus, adminOnly: true },
   { id: 'products', name: 'Products', icon: Filter },
   {
@@ -23,7 +54,13 @@ export default function Sidebar({ activeTab, setActiveTab }) {
   const { logout, user: authUser } = useAuth();
   const currentUser = authUser?.user || authUser;
   const isAdmin = currentUser?.role === 'ADMIN';
-  const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdmin);
+  const isFieldUser = ['PROMOTER', 'SALES_REPRESENTATIVE'].includes(currentUser?.role);
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (item.fieldOnly && !isFieldUser) return false;
+    if (item.roles && !item.roles.includes(currentUser?.role)) return false;
+    return true;
+  });
   const [userToggledPromoters, setUserToggledPromoters] = useState(null);
   const [userToggledRetailers, setUserToggledRetailers] = useState(null);
 
@@ -47,11 +84,11 @@ export default function Sidebar({ activeTab, setActiveTab }) {
   };
 
   return (
-    <aside className="w-64 bg-[#1E293B] text-slate-300 flex flex-col justify-between shrink-0 h-full select-none border-r border-slate-800 transition-all duration-300 ease-in-out">
+    <aside className="flex h-full min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r border-slate-800 bg-[#1E293B] text-slate-300 select-none transition-all duration-300 ease-in-out">
       {/* Top Header & Brand */}
-      <div>
+      <div className="flex min-h-0 flex-1 flex-col">
         {/* Brand Logo */}
-        <div className="p-6 flex items-center justify-between gap-3 border-b border-slate-800/80">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800/80 p-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#0D9488]/20 border border-[#0D9488]/40 flex items-center justify-center text-[#0D9488]">
               <Globe className="w-5 h-5 shrink-0" />
@@ -66,7 +103,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
         </div>
 
         {/* Navigation Menu */}
-        <nav className="p-4 space-y-1.5 mt-2">
+        <nav className="sidebar-nav-scroll mt-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto p-4">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.name;
@@ -138,7 +175,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
       </div>
 
       {/* Bottom Menu */}
-      <div className="p-4 border-t border-slate-800/80 space-y-1">
+      <div className="shrink-0 space-y-1 border-t border-slate-800/80 p-4">
         <button
           onClick={() => alert('TradeSphere Help Center & Support Documentation')}
           className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer"

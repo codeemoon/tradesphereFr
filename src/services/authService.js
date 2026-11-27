@@ -11,6 +11,10 @@ const getDeviceId = () => {
 const getDeviceName = () => navigator.userAgent.slice(0, 100);
 
 export const authService = {
+  getMyProfile: async () => {
+    return await fetchApi('/auth/me');
+  },
+
   login: async (userNameOrEmail, password) => {
     const data = await fetchApi('/auth/login', {
       method: 'POST',

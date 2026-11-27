@@ -1,7 +1,7 @@
 import { useAuth } from '../../context/AuthContext';
 import { Bell, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
 
-export default function Header({ activePage = 'Dashboard', sidebarOpen, onToggleSidebar }) {
+export default function Header({ activePage = 'Dashboard', sidebarOpen, onToggleSidebar, onOpenProfile }) {
   const { user } = useAuth();
   const profile = user?.user || user;
 
@@ -55,7 +55,9 @@ export default function Header({ activePage = 'Dashboard', sidebarOpen, onToggle
         <div className="h-6 w-px bg-slate-200 mx-1"></div>
 
         {/* User Profile Pill */}
-        <div className="flex items-center gap-3 pl-1">
+        <button type="button" onClick={onOpenProfile}
+          aria-label={`Open ${displayName}'s profile`}
+          className="flex items-center gap-3 rounded-xl pl-1 text-left outline-none transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0D9488]">
           <div className="text-right hidden sm:block">
             <h4 className="text-xs font-bold text-slate-800 capitalize leading-tight">
               {displayName}
@@ -68,7 +70,7 @@ export default function Header({ activePage = 'Dashboard', sidebarOpen, onToggle
           <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#0D9488] to-[#14B8A6] text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-teal-50">
             {displayName.charAt(0).toUpperCase()}
           </div>
-        </div>
+        </button>
       </div>
     </header>
   );

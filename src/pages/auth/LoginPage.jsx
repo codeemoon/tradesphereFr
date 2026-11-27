@@ -190,23 +190,23 @@ export default function LoginPage() {
                 <div className="mb-7">
                   <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#0D9488]">Welcome back</p>
                   <h2 className="text-3xl font-black tracking-tight text-slate-900">Sign in to TradeSphere</h2>
-                  <p className="mt-2 text-sm text-slate-500">Use the username or mobile number assigned to your account.</p>
+                  <p className="mt-2 text-sm text-slate-500">Sign in with your username or registered email address.</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <label className="block">
-                    <span className="mb-2 block text-xs font-bold text-slate-700">Username or mobile number</span>
+                    <span className="mb-2 block text-xs font-bold text-slate-700">Username or email address</span>
                     <div className="relative">
                       <UserRound className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input type="text" required autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="Enter username or mobile number"
+                        placeholder="Enter username or email address"
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0D9488] focus:bg-white focus:ring-4 focus:ring-[#0D9488]/10" />
                     </div>
                   </label>
 
                   <label className="block">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-700">Temporary password</span>
+                      <span className="text-xs font-bold text-slate-700">Password</span>
                       <button type="button" onClick={() => setView('forgot')} className="text-xs font-bold text-[#0D9488] hover:text-[#0F766E]">
                         Forgot password?
                       </button>

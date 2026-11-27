@@ -1,0 +1,551 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import { MapPinned, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { employeeService } from '../../services/employeeService';
+import { beatService } from '../../services/beatService';
+import { indianStates } from '../../constants/indianStates';
+
+const beatDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+const beatFrequencies = ['DAILY', 'WEEKLY', 'MONTHLY', 'ALTERNATE_DAYS'];
+const beatStatuses = ['ACTIVE', 'INACTIVE', 'BLOCKED'];
+const emptyForm = {
+  beatId: '',
+  territoryId: '',
+  state: '',
+  city: '',
+  outletIds: [],
+  beatDays: [],
+  frequency: 'WEEKLY',
+  beatStatus: 'ACTIVE',
+};
+
+const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20';
+
+export default function BeatManagementPage() {
+  const { user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
+  const isAdmin = currentUser?.role === 'ADMIN';
+  const isBeatManager = ['SALES_OFFICER', 'SUPERVISOR'].includes(currentUser?.role);
+  const canManageBeats = isAdmin || isBeatManager;
+  const assignableRoles = useMemo(() => (
+    currentUser?.role === 'SALES_OFFICER'
+      ? ['SALES_REPRESENTATIVE', 'SUPERVISOR', 'PROMOTER']
+      : ['PROMOTER']
+  ), [currentUser?.role]);
+  const [beats, setBeats] = useState([]);
+  const [territories, setTerritories] = useState([]);
+  const [teamUsers, setTeamUsers] = useState([]);
+  const [assignmentSelections, setAssignmentSelections] = useState({});
+  const [outlets, setOutlets] = useState([]);
+  const [form, setForm] = useState(emptyForm);
+  const [editingBeatId, setEditingBeatId] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadingOutlets, setLoadingOutlets] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [assigningBeatId, setAssigningBeatId] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [outletError, setOutletError] = useState('');
+  const [outletSearch, setOutletSearch] = useState('');
+  const [search, setSearch] = useState('');
+
+  const loadPageData = useCallback(async () => {
+    if (!canManageBeats) return;
+
+    setLoading(true);
+    setPageError('');
+    try {
+      const [beatList, territoryList, activeUsers] = await Promise.all([
+        isAdmin ? beatService.getAllBeats() : beatService.getAssignableBeats(),
+        isAdmin ? beatService.getTerritories() : Promise.resolve([]),
+        isBeatManager ? employeeService.getActiveEmployees() : Promise.resolve([]),
+      ]);
+
+      if (!Array.isArray(beatList) || !Array.isArray(territoryList) || !Array.isArray(activeUsers)) {
+        throw new Error('Backend returned an unexpected response while loading beat management data.');
+      }
+
+      setBeats(beatList);
+      setTerritories(territoryList);
+      setTeamUsers(activeUsers.filter((user) => assignableRoles.includes(user.role)));
+    } catch (error) {
+      setPageError(error.message || 'Unable to load beat management data.');
+    } finally {
+      setLoading(false);
+    }
+  }, [assignableRoles, canManageBeats, isAdmin, isBeatManager]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadPageData();
+  }, [loadPageData]);
+
+  const loadOutlets = useCallback(async (territoryId) => {
+    if (!territoryId) {
+      setOutlets([]);
+      setOutletError('');
+      return;
+    }
+
+    setLoadingOutlets(true);
+    setOutletError('');
+    try {
+      const list = await beatService.getActiveOutletsByTerritory(territoryId);
+      if (!Array.isArray(list)) {
+        throw new Error('Backend returned an unexpected outlet list.');
+      }
+      setOutlets(list);
+    } catch (error) {
+      setOutlets([]);
+      setOutletError(error.message || 'Unable to load active outlets for this territory.');
+    } finally {
+      setLoadingOutlets(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (formOpen && form.territoryId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      loadOutlets(form.territoryId);
+    }
+  }, [formOpen, form.territoryId, loadOutlets]);
+
+  const filteredBeats = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return beats;
+    return beats.filter((beat) =>
+      [beat.beatId, beat.userName, beat.territoryId, beat.city, beat.state]
+        .some((value) => value?.toLowerCase().includes(query)));
+  }, [beats, search]);
+  const selectedTerritory = territories.find((territory) => territory.territoryId === form.territoryId);
+  const territoryStates = Array.isArray(selectedTerritory?.state) && selectedTerritory.state.length > 0
+    ? selectedTerritory.state
+    : indianStates;
+  const filteredOutlets = useMemo(() => {
+    const query = outletSearch.trim().toLowerCase();
+    if (!query) return outlets;
+    return outlets.filter((outlet) =>
+      [outlet.id, outlet.outletCode, outlet.name]
+        .some((value) => value?.toLowerCase().includes(query)));
+  }, [outlets, outletSearch]);
+
+  const updateForm = (field, value) => {
+    setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const openCreateForm = () => {
+    if (!isAdmin) return;
+    setEditingBeatId('');
+    setForm({
+      ...emptyForm,
+      territoryId: territories[0]?.territoryId || '',
+    });
+    setFormOpen(true);
+  };
+
+  const openEditForm = (beat) => {
+    if (!isAdmin) return;
+    setEditingBeatId(beat.beatId);
+    setForm({
+      beatId: beat.beatId || '',
+      territoryId: beat.territoryId || '',
+      state: beat.state || '',
+      city: beat.city || '',
+      outletIds: Array.isArray(beat.outletIds) ? beat.outletIds : [],
+      beatDays: Array.isArray(beat.beatDays) ? beat.beatDays : [],
+      frequency: beat.frequency || 'WEEKLY',
+      beatStatus: beat.beatStatus || 'ACTIVE',
+    });
+    setFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingBeatId('');
+    setForm(emptyForm);
+    setOutlets([]);
+    setOutletError('');
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!isAdmin) return;
+    if (form.beatDays.length === 0) {
+      toast.error('Select at least one visit day for this beat.');
+      return;
+    }
+
+    const payload = {
+      beatId: form.beatId.trim(),
+      territoryId: form.territoryId,
+      state: form.state.trim(),
+      city: form.city.trim(),
+      outletIds: form.outletIds.map((outletId) => (
+        outlets.find((outlet) => outlet.id === outletId || outlet.outletCode === outletId)?.id || outletId
+      )),
+      beatDays: form.beatDays,
+      frequency: form.frequency,
+      beatStatus: form.beatStatus,
+    };
+
+    setSaving(true);
+    try {
+      if (editingBeatId) {
+        await beatService.updateBeat(editingBeatId, payload);
+        toast.success('Beat updated successfully.');
+      } else {
+        await beatService.createBeat(payload);
+        toast.success('Beat created successfully.');
+      }
+      closeForm();
+      await loadPageData();
+    } catch (error) {
+      toast.error(error.message || 'Unable to save beat.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (beat) => {
+    if (!isAdmin) return;
+    if (!window.confirm(`Permanently delete beat "${beat.beatId}"?`)) return;
+
+    try {
+      await beatService.deleteBeat(beat.beatId);
+      toast.success('Beat deleted successfully.');
+      await loadPageData();
+    } catch (error) {
+      toast.error(error.message || 'Unable to delete beat.');
+    }
+  };
+
+  const handleAssignBeat = async (beat) => {
+    const assignedUserId = assignmentSelections[beat.beatId]
+      || teamUsers.find((user) => user.userName?.toLowerCase() === beat.userName?.toLowerCase())?.id
+      || '';
+    if (!assignedUserId) {
+      toast.error('Select a team member before assigning this beat.');
+      return;
+    }
+
+    setAssigningBeatId(beat.beatId);
+    try {
+      await beatService.assignBeat(beat.beatId, assignedUserId);
+      toast.success('Beat assigned successfully.');
+      await loadPageData();
+    } catch (error) {
+      toast.error(error.message || 'Unable to assign this beat.');
+    } finally {
+      setAssigningBeatId('');
+    }
+  };
+
+  const toggleArrayValue = (field, value) => {
+    setForm((current) => {
+      const values = current[field];
+      return {
+        ...current,
+        [field]: values.includes(value)
+          ? values.filter((item) => item !== value)
+          : [...values, value],
+      };
+    });
+  };
+
+  const toggleOutlet = (outlet) => {
+    setForm((current) => {
+      const selected = current.outletIds.includes(outlet.id)
+        || current.outletIds.includes(outlet.outletCode);
+      const outletReferences = [outlet.id, outlet.outletCode].filter(Boolean);
+      return {
+        ...current,
+        outletIds: selected
+          ? current.outletIds.filter((value) => !outletReferences.includes(value))
+          : [...current.outletIds.filter((value) => !outletReferences.includes(value)), outlet.id],
+      };
+    });
+  };
+
+  if (!canManageBeats) {
+    return (
+      <main className="flex-1 p-6 sm:p-8">
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">
+          Beat management is available to administrators, Sales Officers and Supervisors.
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
+      <div className="mx-auto max-w-[1400px]">
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 text-xs font-semibold text-slate-400">{isAdmin ? 'Admin' : 'Team management'}</p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              {isAdmin ? 'Beat Management' : 'Assign Beats'}
+            </h1>
+            <p className="mt-1 text-sm font-medium text-slate-500">
+              {isAdmin
+                ? 'Create and maintain beats. Team managers assign them separately.'
+                : 'Assign available beats to eligible members of your team.'}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={loadPageData} disabled={loading}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
+            {isAdmin && !formOpen && (
+              <button type="button" onClick={openCreateForm}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0F766E]">
+                <Plus className="h-4 w-4" /> Create Beat
+              </button>
+            )}
+          </div>
+        </div>
+
+        {pageError && (
+          <div role="alert" className="mb-5 flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">
+            <span>{pageError}</span>
+            <button type="button" onClick={loadPageData} className="font-bold underline">Retry</button>
+          </div>
+        )}
+
+        {formOpen && isAdmin && (
+          <form onSubmit={handleSubmit} className="mb-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">{editingBeatId ? 'Update Beat' : 'Create Beat'}</h2>
+                <p className="mt-1 text-xs text-slate-500">Set up the beat, schedule and outlets. Assignment is managed separately.</p>
+              </div>
+              <button type="button" onClick={closeForm} aria-label="Close form" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                Beat ID *
+                <input required maxLength={100} value={form.beatId} onChange={(event) => updateForm('beatId', event.target.value)}
+                  placeholder="e.g. BEAT-DEL-001" className={inputClass} />
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                Territory *
+                <select required value={form.territoryId} onChange={(event) => {
+                  setForm((current) => ({
+                    ...current,
+                    territoryId: event.target.value,
+                    state: '',
+                    outletIds: [],
+                  }));
+                }} className={inputClass}>
+                  <option value="">Select territory</option>
+                  {territories.map((territory) => (
+                    <option key={territory.territoryId} value={territory.territoryId}>
+                      {territory.territoryName || territory.territoryId}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                State
+                <select value={form.state} onChange={(event) => updateForm('state', event.target.value)} className={inputClass}>
+                  <option value="">Select state</option>
+                  {territoryStates.map((state) => <option key={state} value={state}>{state}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                City
+                <input maxLength={100} value={form.city} onChange={(event) => updateForm('city', event.target.value)}
+                  placeholder="City" className={inputClass} />
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                Frequency *
+                <select required value={form.frequency} onChange={(event) => updateForm('frequency', event.target.value)} className={inputClass}>
+                  {beatFrequencies.map((frequency) => <option key={frequency} value={frequency}>{frequency.replaceAll('_', ' ')}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                Status *
+                <select required value={form.beatStatus} onChange={(event) => updateForm('beatStatus', event.target.value)} className={inputClass}>
+                  {beatStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+                </select>
+              </label>
+            </div>
+
+            <fieldset className="mt-5">
+              <legend className="mb-2 text-xs font-bold text-slate-700">Visit days</legend>
+              <div className="flex flex-wrap gap-2">
+                {beatDays.map((day) => (
+                  <label key={day} className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                    form.beatDays.includes(day) ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}>
+                    <input type="checkbox" className="sr-only" checked={form.beatDays.includes(day)}
+                      onChange={() => toggleArrayValue('beatDays', day)} />
+                    {day.slice(0, 3)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="mt-5">
+              <legend className="mb-2 text-xs font-bold text-slate-700">Add outlets by Outlet ID</legend>
+              <p className="mb-3 text-xs text-slate-500">
+                Select a territory first. The selected Outlet IDs are sent in the backend `outletIds` field.
+                {form.outletIds.length > 0 ? ` ${form.outletIds.length} selected.` : ''}
+              </p>
+              {!form.territoryId ? (
+                <p className="text-xs text-slate-500">Select a territory to load its active outlets.</p>
+              ) : loadingOutlets ? (
+                <p className="text-xs text-slate-500">Loading outlets...</p>
+              ) : outletError ? (
+                <p role="alert" className="text-xs font-medium text-rose-700">{outletError}</p>
+              ) : outlets.length === 0 ? (
+                <p className="text-xs text-slate-500">No active outlets found for this territory. The beat can still be saved without outlets.</p>
+              ) : (
+                <>
+                  <input value={outletSearch} onChange={(event) => setOutletSearch(event.target.value)}
+                    placeholder="Search outlet name, code or ID" className={`${inputClass} mb-3 sm:max-w-sm`} />
+                  {filteredOutlets.length === 0 ? (
+                    <p className="text-xs text-slate-500">No outlets match that search.</p>
+                  ) : (
+                    <div className="grid max-h-52 gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {filteredOutlets.map((outlet) => (
+                        <label key={outlet.id} className="flex items-start gap-2 rounded-lg p-2 text-xs hover:bg-slate-50">
+                          <input type="checkbox"
+                            checked={form.outletIds.includes(outlet.id) || form.outletIds.includes(outlet.outletCode)}
+                            onChange={() => toggleOutlet(outlet)} />
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold text-slate-800">{outlet.name || 'Unnamed outlet'}</span>
+                            <span className="block break-all text-slate-500">Outlet ID: {outlet.id}</span>
+                            {outlet.outletCode && <span className="block text-slate-400">Code: {outlet.outletCode}</span>}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </fieldset>
+
+            <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4">
+              <button type="button" onClick={closeForm} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Cancel
+              </button>
+              <button type="submit" disabled={saving || territories.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60">
+                <Save className="h-4 w-4" /> {saving ? 'Saving...' : editingBeatId ? 'Save Changes' : 'Create Beat'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">All Beats</h2>
+            <p className="text-xs text-slate-500">
+              {beats.length} {isAdmin ? 'total' : 'available or assigned to your team'}
+            </p>
+          </div>
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search beat, assignee or territory"
+            className={`${inputClass} sm:max-w-xs`} />
+        </div>
+
+        {loading ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm font-semibold text-slate-500">
+            Loading beats...
+          </div>
+        ) : filteredBeats.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
+            <MapPinned className="mx-auto mb-3 h-8 w-8 text-slate-300" />
+            <h3 className="font-bold text-slate-800">No beats found</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              {isAdmin ? 'Create a beat before it can be assigned.' : 'No unassigned beats or beats assigned to your team were found.'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-left text-sm">
+                <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3">Beat ID</th>
+                    <th className="px-5 py-3">Assigned user</th>
+                    <th className="px-5 py-3">Territory / Location</th>
+                    <th className="px-5 py-3">Schedule</th>
+                    <th className="px-5 py-3">Outlets</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredBeats.map((beat) => (
+                    <tr key={beat.beatId} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-4 font-bold text-slate-900">{beat.beatId}</td>
+                      <td className="px-5 py-4 text-slate-700">{beat.userName || '—'}</td>
+                      <td className="px-5 py-4 text-slate-700">
+                        <span className="block">{beat.territoryId || '—'}</span>
+                        <span className="text-xs text-slate-400">{[beat.city, beat.state].filter(Boolean).join(', ') || '—'}</span>
+                      </td>
+                      <td className="px-5 py-4 text-slate-700">
+                        <span className="block">{beat.frequency || '—'}</span>
+                        <span className="text-xs text-slate-400">{Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : '—'}</span>
+                      </td>
+                      <td className="px-5 py-4 text-slate-700">{Array.isArray(beat.outletIds) ? beat.outletIds.length : 0}</td>
+                      <td className="px-5 py-4 text-slate-700">{beat.beatStatus || '—'}</td>
+                      <td className="px-5 py-4 text-right">
+                        {isAdmin ? (
+                          <div className="inline-flex gap-2">
+                            <button type="button" onClick={() => openEditForm(beat)}
+                              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                              Edit
+                            </button>
+                            <button type="button" onClick={() => handleDelete(beat)} aria-label={`Delete ${beat.beatId}`}
+                              className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex min-w-[250px] items-center justify-end gap-2">
+                            <select
+                              value={assignmentSelections[beat.beatId]
+                                ?? teamUsers.find((user) => user.userName?.toLowerCase() === beat.userName?.toLowerCase())?.id
+                                ?? ''}
+                              onChange={(event) => setAssignmentSelections((current) => ({
+                                ...current,
+                                [beat.beatId]: event.target.value,
+                              }))}
+                              className="max-w-[190px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                              aria-label={`Select assignee for ${beat.beatId}`}
+                            >
+                              <option value="">Select team member</option>
+                              {teamUsers.map((user) => (
+                                <option key={user.id} value={user.id}>
+                                  {user.fullName || user.userName} ({user.role.replaceAll('_', ' ')})
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => handleAssignBeat(beat)}
+                              disabled={assigningBeatId === beat.beatId || teamUsers.length === 0}
+                              className="rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {assigningBeatId === beat.beatId ? 'Saving...' : 'Assign'}
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

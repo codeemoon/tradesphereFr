@@ -2,9 +2,10 @@ const API_BASE_URL = '/api';
 
 export const fetchApi = async (endpoint, options = {}) => {
   const token = localStorage.getItem('accessToken');
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
 
   const headers = {
-    ...(options.method && options.method !== 'GET' && options.method !== 'HEAD'
+    ...(options.method && options.method !== 'GET' && options.method !== 'HEAD' && !isFormData
       ? { 'Content-Type': 'application/json' }
       : {}),
     ...(token && !endpoint.includes('/auth/login') && { Authorization: `Bearer ${token}` }),

@@ -1,0 +1,699 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  ClipboardList,
+  LoaderCircle,
+  Minus,
+  Plus,
+  RefreshCw,
+  ShoppingCart,
+  Trash2,
+} from 'lucide-react';
+import { outletService } from '../../services/outletService';
+import { orderService } from '../../services/orderService';
+import { productService } from '../../services/productService';
+import { visitService } from '../../services/visitService';
+
+const orderTakerRoles = ['SALES_REPRESENTATIVE', 'PROMOTER', 'SUPERVISOR', 'SALES_OFFICER'];
+const orderViewerRoles = [
+  'ADMIN',
+  'NATIONAL_HEAD',
+  'REGIONAL_MANAGER',
+  'AREA_MANAGER',
+  ...orderTakerRoles,
+];
+const paymentModes = ['CASH', 'UPI', 'CARD', 'CREDIT', 'BANK_TRANSFER'];
+const orderStatuses = [
+  'DRAFT',
+  'PLACED',
+  'SUBMITTED',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'PARTIALLY_FULFILLED',
+  'DELIVERED',
+  'CANCELLED',
+  'RETURNED',
+  'REJECTED',
+];
+
+const getTodayInIndia = () => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+}).format(new Date());
+
+const getInitialDateRange = () => {
+  const toDate = getTodayInIndia();
+  const from = new Date(`${toDate}T00:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - 29);
+  return { fromDate: from.toISOString().slice(0, 10), toDate };
+};
+
+const formatCurrency = (amount) => new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 2,
+}).format(Number(amount) || 0);
+
+const formatDate = (date) => {
+  if (!date) return '—';
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date(date));
+};
+
+const displayStatus = (status) => (status || 'UNKNOWN').replaceAll('_', ' ');
+
+const makeClientOrderId = () => (
+  globalThis.crypto?.randomUUID?.()
+  || `order-${Date.now()}-${Math.random().toString(16).slice(2)}`
+);
+
+const fieldClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-50';
+
+export default function OrdersPage({ currentUser }) {
+  const canCreateOrders = orderTakerRoles.includes(currentUser?.role);
+  const canViewOrders = orderViewerRoles.includes(currentUser?.role);
+  const [products, setProducts] = useState([]);
+  const [outlets, setOutlets] = useState([]);
+  const [activeVisits, setActiveVisits] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [listLoading, setListLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [resourceWarning, setResourceWarning] = useState('');
+  const [notice, setNotice] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [productSearch, setProductSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [dateRange, setDateRange] = useState(getInitialDateRange);
+  const [appliedRange, setAppliedRange] = useState(getInitialDateRange);
+  const [showOrderForm, setShowOrderForm] = useState(false);
+  const [selectedOutletId, setSelectedOutletId] = useState('');
+  const [selectedVisitId, setSelectedVisitId] = useState('');
+  const [quantities, setQuantities] = useState({});
+  const [paymentMode, setPaymentMode] = useState('');
+  const [paidAmount, setPaidAmount] = useState('');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [expectedDeliveryDate, setExpectedDeliveryDate] = useState('');
+  const [remarks, setRemarks] = useState('');
+  const [saveAsDraft, setSaveAsDraft] = useState(false);
+  const [pricePreview, setPricePreview] = useState(null);
+  const [previewSignature, setPreviewSignature] = useState('');
+
+  const basketItems = useMemo(
+    () => Object.entries(quantities)
+      .filter(([, quantity]) => quantity > 0)
+      .map(([skuCode, quantity]) => ({ skuCode, quantity })),
+    [quantities],
+  );
+  const selectedVisit = activeVisits.find((visit) => visit.visitId === selectedVisitId);
+  const selectedOutlet = outlets.find((outlet) => outlet.id === selectedOutletId);
+  const availableProducts = useMemo(() => {
+    const query = productSearch.trim().toLowerCase();
+    return products.filter((product) => (
+      !query
+      || [product.name, product.skuCode, product.brand, product.category]
+        .some((value) => value?.toLowerCase().includes(query))
+    ));
+  }, [products, productSearch]);
+  const orderSignature = useMemo(
+    () => JSON.stringify({
+      outletCode: selectedOutletId,
+      items: basketItems,
+    }),
+    [basketItems, selectedOutletId],
+  );
+  const previewIsCurrent = Boolean(pricePreview && previewSignature === orderSignature);
+
+  const loadResources = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    setResourceWarning('');
+    if (!canCreateOrders) {
+      setLoading(false);
+      return;
+    }
+
+    const today = getTodayInIndia();
+    const [productResult, outletResult, visitResult] = await Promise.allSettled([
+      productService.getAllProducts(),
+      outletService.getVisibleOutlets(),
+      visitService.getVisitsForDate(today),
+    ]);
+
+    const resourceErrors = [];
+    if (productResult.status === 'fulfilled' && Array.isArray(productResult.value)) {
+      setProducts(productResult.value.filter((product) => product.status === 'ACTIVE'));
+    } else {
+      setProducts([]);
+      resourceErrors.push(
+        productResult.status === 'rejected'
+          ? `Products: ${productResult.reason.message || 'unable to load'}`
+          : 'Products: backend returned an unexpected response',
+      );
+    }
+
+    if (outletResult.status === 'fulfilled' && Array.isArray(outletResult.value)) {
+      setOutlets(outletResult.value.filter((outlet) => (
+        outlet.status === 'ACTIVE' && outlet.id
+      )));
+    } else {
+      setOutlets([]);
+      resourceErrors.push(
+        outletResult.status === 'rejected'
+          ? `Outlets: ${outletResult.reason.message || 'unable to load'}`
+          : 'Outlets: backend returned an unexpected response',
+      );
+    }
+
+    if (visitResult.status === 'fulfilled' && Array.isArray(visitResult.value)) {
+      setActiveVisits(visitResult.value.filter((visit) => (
+        visit.userId === currentUser?.id
+        && visit.status === 'IN_PROGRESS'
+        && Array.isArray(visit.outletVisits)
+      )));
+    } else {
+      setActiveVisits([]);
+      setResourceWarning(
+        visitResult.status === 'rejected'
+          ? `Could not load active visits to link to an order: ${visitResult.reason.message || 'request failed'}. You can still create an order without linking a visit.`
+          : 'Could not load active visits to link to an order. You can still create an order without linking a visit.',
+      );
+    }
+
+    setError(resourceErrors.join('. '));
+    setLoading(false);
+  }, [canCreateOrders, currentUser?.id]);
+
+  const loadOrders = useCallback(async () => {
+    setListLoading(true);
+    setError('');
+    try {
+      const result = await orderService.getOrders({
+        ...appliedRange,
+        status: statusFilter,
+      });
+      if (!Array.isArray(result)) {
+        throw new Error('The orders API returned an unexpected response.');
+      }
+      setOrders(result);
+    } catch (requestError) {
+      setOrders([]);
+      setError(requestError.message || 'Unable to load orders.');
+    } finally {
+      setListLoading(false);
+    }
+  }, [appliedRange, statusFilter]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadResources();
+  }, [loadResources]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadOrders();
+  }, [loadOrders]);
+
+  const resetForm = () => {
+    setShowOrderForm(false);
+    setSelectedOutletId('');
+    setSelectedVisitId('');
+    setQuantities({});
+    setPaymentMode('');
+    setPaidAmount('');
+    setPaymentReference('');
+    setDeliveryAddress('');
+    setExpectedDeliveryDate('');
+    setRemarks('');
+    setSaveAsDraft(false);
+    setPricePreview(null);
+    setPreviewSignature('');
+    setFeedback(null);
+  };
+
+  const setQuantity = (skuCode, nextQuantity) => {
+    setQuantities((current) => {
+      const next = { ...current };
+      if (nextQuantity < 1) {
+        delete next[skuCode];
+      } else {
+        next[skuCode] = nextQuantity;
+      }
+      return next;
+    });
+    setPricePreview(null);
+    setPreviewSignature('');
+  };
+
+  const handleVisitChange = (visitId) => {
+    setSelectedVisitId(visitId);
+    const visit = activeVisits.find((item) => item.visitId === visitId);
+    const outletCode = visit?.outletCodes?.[0];
+    const matchingOutlet = outlets.find((outlet) => (
+      outlet.id === outletCode || outlet.outletCode === outletCode
+    ));
+    if (matchingOutlet) {
+      setSelectedOutletId(matchingOutlet.id);
+    }
+    setPricePreview(null);
+    setPreviewSignature('');
+  };
+
+  const handlePreview = async () => {
+    if (!canCreateOrders) return;
+    if (!selectedOutletId) {
+      setFeedback({ type: 'error', text: 'Select an outlet before previewing the order.' });
+      return;
+    }
+    if (basketItems.length === 0) {
+      setFeedback({ type: 'error', text: 'Add at least one product to the order.' });
+      return;
+    }
+
+    setPreviewLoading(true);
+    setFeedback(null);
+    try {
+      const result = await orderService.previewOrder({
+        outletCode: selectedOutletId,
+        items: basketItems,
+      });
+      if (!result || !Array.isArray(result.items) || result.grandTotal == null) {
+        throw new Error('The order preview API returned an unexpected response.');
+      }
+      setPricePreview(result);
+      setPreviewSignature(orderSignature);
+    } catch (requestError) {
+      setPricePreview(null);
+      setPreviewSignature('');
+      setFeedback({ type: 'error', text: requestError.message || 'Unable to preview order prices.' });
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleCreateOrder = async (event) => {
+    event.preventDefault();
+    if (!canCreateOrders) return;
+    if (!selectedOutletId || !selectedOutlet) {
+      setFeedback({ type: 'error', text: 'Select an active outlet.' });
+      return;
+    }
+    if (basketItems.length === 0) {
+      setFeedback({ type: 'error', text: 'Add at least one product.' });
+      return;
+    }
+    if (!previewIsCurrent) {
+      setFeedback({ type: 'error', text: 'Review the latest server-calculated prices before placing the order.' });
+      return;
+    }
+    if (Number(paidAmount || 0) > 0 && !paymentMode) {
+      setFeedback({ type: 'error', text: 'Select a payment mode when recording an amount paid.' });
+      return;
+    }
+    if (Number(paidAmount || 0) > Number(pricePreview.grandTotal)) {
+      setFeedback({ type: 'error', text: 'Amount paid cannot exceed the order total.' });
+      return;
+    }
+
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const result = await orderService.createOrder({
+        clientOrderId: makeClientOrderId(),
+        outletCode: selectedOutlet.id,
+        visitId: selectedVisit?.visitId || undefined,
+        beatId: selectedVisit?.beatId || selectedOutlet.beatId || undefined,
+        items: basketItems,
+        expectedGrandTotal: pricePreview.grandTotal,
+        paymentMode: paymentMode || undefined,
+        paidAmount: paidAmount ? Number(paidAmount) : undefined,
+        paymentReference: paymentReference.trim() || undefined,
+        deliveryAddress: deliveryAddress.trim() || undefined,
+        expectedDeliveryDate: expectedDeliveryDate || undefined,
+        remarks: remarks.trim() || undefined,
+        saveAsDraft,
+      });
+      const successMessage = `${saveAsDraft ? 'Draft saved' : 'Order placed'}${result?.orderNumber ? ` · ${result.orderNumber}` : ''}.`;
+      resetForm();
+      setNotice(successMessage);
+      await loadOrders();
+    } catch (requestError) {
+      setFeedback({ type: 'error', text: requestError.message || 'Unable to create order.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const applyFilters = (event) => {
+    event.preventDefault();
+    if (!dateRange.fromDate || !dateRange.toDate || dateRange.toDate < dateRange.fromDate) {
+      setError('Choose a valid order date range.');
+      return;
+    }
+    setAppliedRange({ ...dateRange });
+  };
+
+  if (!canViewOrders) {
+    return (
+      <main className="flex-1 overflow-y-auto p-6 sm:p-8">
+        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
+          Order visibility is limited to your reporting team.
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
+      <div className="mx-auto max-w-[1400px]">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-2 text-xs font-semibold text-slate-400">Field dashboard</p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Orders</h1>
+            <p className="mt-1 text-sm font-medium text-slate-500">
+              {canCreateOrders
+                ? "Create orders and review your reporting team's orders."
+                : 'Review orders from your reporting team.'}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { loadResources(); loadOrders(); }} disabled={loading || listLoading}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+              <RefreshCw className={`h-4 w-4 ${loading || listLoading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
+            {canCreateOrders && !showOrderForm && (
+              <button type="button" onClick={() => { setShowOrderForm(true); setFeedback(null); setNotice(''); }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#0F766E]">
+                <Plus className="h-4 w-4" /> New order
+              </button>
+            )}
+          </div>
+        </div>
+
+        {error && (
+          <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+        {resourceWarning && (
+          <div role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-800">
+            {resourceWarning}
+          </div>
+        )}
+        {notice && (
+          <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+            {notice}
+          </div>
+        )}
+
+        {showOrderForm && (
+          <form onSubmit={handleCreateOrder} className="mb-7 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">Create an order</h2>
+                <p className="mt-1 text-xs text-slate-500">Prices, discounts, taxes and totals are calculated by the backend.</p>
+              </div>
+              <button type="button" onClick={resetForm} className="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100">
+                Close
+              </button>
+            </div>
+
+            {activeVisits.length > 0 && (
+              <label className="block text-xs font-bold text-slate-700">
+                Active visit (optional)
+                <select value={selectedVisitId} onChange={(event) => handleVisitChange(event.target.value)} className={`${fieldClass} mt-1.5`}>
+                  <option value="">Create without linking a visit</option>
+                  {activeVisits.map((visit) => (
+                    <option key={visit.visitId} value={visit.visitId}>
+                      {visit.visitId} · {visit.outletVisits?.[0]?.outletName || visit.outletCodes?.[0] || 'Outlet'}
+                    </option>
+                  ))}
+                </select>
+                <span className="mt-1 block font-normal text-slate-400">Selecting a visit also selects its outlet.</span>
+              </label>
+            )}
+
+            <label className="block text-xs font-bold text-slate-700">
+              Outlet *
+              <select required value={selectedOutletId} disabled={loading || Boolean(selectedVisitId)}
+                onChange={(event) => {
+                  setSelectedOutletId(event.target.value);
+                  setPricePreview(null);
+                  setPreviewSignature('');
+                }} className={`${fieldClass} mt-1.5`}>
+                <option value="">{loading ? 'Loading active outlets...' : 'Select an outlet'}</option>
+                {outlets.map((outlet) => (
+                  <option key={outlet.id} value={outlet.id}>
+                    {[outlet.name, outlet.outletCode, outlet.city].filter(Boolean).join(' · ')}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <section>
+              <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-800">Products</h3>
+                  <p className="mt-0.5 text-xs text-slate-500">{basketItems.length} product line(s) selected</p>
+                </div>
+                <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)}
+                  placeholder="Search products or SKU" className={`${fieldClass} sm:max-w-xs`} />
+              </div>
+              {loading ? (
+                <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Loading active products...</p>
+              ) : availableProducts.length === 0 ? (
+                <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">
+                  {products.length === 0 ? 'No active products are available.' : 'No products match your search.'}
+                </p>
+              ) : (
+                <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200">
+                  {availableProducts.map((product) => {
+                    const quantity = quantities[product.skuCode] || 0;
+                    return (
+                      <div key={product.skuCode} className="flex items-center justify-between gap-3 border-b border-slate-100 px-3 py-3 last:border-b-0 sm:px-4">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-800">{product.name}</p>
+                          <p className="mt-0.5 text-xs text-slate-500">{product.skuCode} · {product.packSize || product.unit || 'Unit'}</p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button type="button" onClick={() => setQuantity(product.skuCode, quantity - 1)}
+                            disabled={quantity === 0} aria-label={`Decrease ${product.name} quantity`}
+                            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 disabled:opacity-40">
+                            {quantity <= 1 ? <Trash2 className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
+                          </button>
+                          <span className="w-7 text-center text-sm font-bold text-slate-800">{quantity}</span>
+                          <button type="button" onClick={() => setQuantity(product.skuCode, quantity + 1)}
+                            aria-label={`Increase ${product.name} quantity`}
+                            className="rounded-lg bg-teal-50 p-1.5 text-teal-700 hover:bg-teal-100">
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="text-xs font-bold text-slate-700">
+                Amount paid (optional)
+                <input type="number" min="0" step="0.01" value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)}
+                  placeholder="0.00" className={`${fieldClass} mt-1.5`} />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Payment mode
+                <select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value)} className={`${fieldClass} mt-1.5`}>
+                  <option value="">Select if payment collected</option>
+                  {paymentModes.map((mode) => <option key={mode} value={mode}>{mode.replaceAll('_', ' ')}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Payment reference
+                <input maxLength={100} value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)}
+                  placeholder="Optional transaction reference" className={`${fieldClass} mt-1.5`} />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Delivery address
+                <input maxLength={500} value={deliveryAddress} onChange={(event) => setDeliveryAddress(event.target.value)}
+                  placeholder="Optional delivery address" className={`${fieldClass} mt-1.5`} />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Expected delivery date
+                <input type="date" value={expectedDeliveryDate} onChange={(event) => setExpectedDeliveryDate(event.target.value)}
+                  className={`${fieldClass} mt-1.5`} />
+              </label>
+              <label className="text-xs font-bold text-slate-700 sm:col-span-2 lg:col-span-1">
+                Order remarks
+                <input maxLength={500} value={remarks} onChange={(event) => setRemarks(event.target.value)}
+                  placeholder="Optional order notes" className={`${fieldClass} mt-1.5`} />
+              </label>
+            </div>
+
+            <label className="flex items-start gap-2 text-xs font-medium text-slate-600">
+              <input type="checkbox" checked={saveAsDraft} onChange={(event) => setSaveAsDraft(event.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#0D9488]" />
+              Save as draft instead of submitting the order.
+            </label>
+
+            {pricePreview && previewIsCurrent && (
+              <div className="rounded-xl border border-teal-100 bg-teal-50/60 p-4">
+                <div className="mb-3 overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-left text-xs">
+                    <thead className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                      <tr>
+                        <th className="py-2 pr-3">Product</th>
+                        <th className="px-3 py-2 text-right">Qty</th>
+                        <th className="px-3 py-2 text-right">Selling price</th>
+                        <th className="px-3 py-2 text-right">Discount</th>
+                        <th className="px-3 py-2 text-right">Tax</th>
+                        <th className="py-2 pl-3 text-right">Line total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-teal-100">
+                      {pricePreview.items.map((item) => (
+                        <tr key={item.skuCode}>
+                          <td className="py-2 pr-3 font-semibold text-slate-700">{item.productName || item.skuCode}</td>
+                          <td className="px-3 py-2 text-right text-slate-600">{item.quantity}</td>
+                          <td className="px-3 py-2 text-right text-slate-600">{formatCurrency(item.sellingPrice)}</td>
+                          <td className="px-3 py-2 text-right text-slate-600">{formatCurrency(item.discount)}</td>
+                          <td className="px-3 py-2 text-right text-slate-600">{formatCurrency(item.taxAmount)}</td>
+                          <td className="py-2 pl-3 text-right font-bold text-slate-800">{formatCurrency(item.totalAmount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="grid gap-2 text-xs text-slate-600 sm:grid-cols-2">
+                  <p>Subtotal <strong className="float-right text-slate-800">{formatCurrency(pricePreview.subtotal)}</strong></p>
+                  <p>Discount <strong className="float-right text-slate-800">{formatCurrency(pricePreview.totalDiscount)}</strong></p>
+                  <p>Scheme discount <strong className="float-right text-slate-800">{formatCurrency(pricePreview.totalSchemeDiscount)}</strong></p>
+                  <p>Tax <strong className="float-right text-slate-800">{formatCurrency(pricePreview.totalTax)}</strong></p>
+                </div>
+                <p className="mt-3 border-t border-teal-100 pt-3 text-base font-extrabold text-slate-900">
+                  Grand total <span className="float-right text-[#0D9488]">{formatCurrency(pricePreview.grandTotal)}</span>
+                </p>
+                {Array.isArray(pricePreview.warnings) && pricePreview.warnings.length > 0 && (
+                  <ul className="mt-3 list-inside list-disc space-y-1 text-xs font-medium text-amber-800">
+                    {pricePreview.warnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {feedback && (
+              <div role="alert" className={`rounded-xl border p-3 text-sm font-semibold ${
+                feedback.type === 'success'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-rose-200 bg-rose-50 text-rose-700'
+              }`}>
+                {feedback.text}
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={handlePreview} disabled={previewLoading || submitting || loading}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                {previewLoading && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                {previewLoading ? 'Calculating...' : 'Review prices'}
+              </button>
+              <button type="submit" disabled={!previewIsCurrent || submitting || previewLoading}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0D9488] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-50">
+                {submitting && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                {submitting ? 'Saving order...' : saveAsDraft ? 'Save draft' : 'Place order'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <form onSubmit={applyFilters} className="mb-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+          <label className="text-xs font-bold text-slate-700">
+            From date
+            <input type="date" required value={dateRange.fromDate}
+              onChange={(event) => setDateRange((range) => ({ ...range, fromDate: event.target.value }))}
+              className={`${fieldClass} mt-1.5`} />
+          </label>
+          <label className="text-xs font-bold text-slate-700">
+            To date
+            <input type="date" required value={dateRange.toDate}
+              onChange={(event) => setDateRange((range) => ({ ...range, toDate: event.target.value }))}
+              className={`${fieldClass} mt-1.5`} />
+          </label>
+          <label className="text-xs font-bold text-slate-700">
+            Status
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}
+              className={`${fieldClass} mt-1.5`}>
+              <option value="">All statuses</option>
+              {orderStatuses.map((status) => <option key={status} value={status}>{displayStatus(status)}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="rounded-xl bg-slate-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700">
+            Apply filters
+          </button>
+        </form>
+
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-4 sm:px-5">
+            <ClipboardList className="h-5 w-5 text-[#0D9488]" />
+            <h2 className="text-sm font-extrabold text-slate-800">
+              {listLoading ? 'Loading orders...' : `${orders.length} order(s)`}
+            </h2>
+          </div>
+          {listLoading ? (
+            <p className="p-10 text-center text-sm font-semibold text-slate-500">Loading orders...</p>
+          ) : orders.length === 0 ? (
+            <div className="p-10 text-center">
+              <ShoppingCart className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+              <p className="text-sm font-bold text-slate-700">No orders found</p>
+              <p className="mt-1 text-xs text-slate-500">Try another date range or place a new order.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Order</th>
+                    <th className="px-4 py-3">Outlet</th>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Items</th>
+                    <th className="px-4 py-3">Total</th>
+                    <th className="px-4 py-3">Pending</th>
+                    <th className="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {orders.map((order) => (
+                    <tr key={order.id || order.orderNumber} className="hover:bg-slate-50/70">
+                      <td className="whitespace-nowrap px-4 py-3 font-bold text-slate-800">{order.orderNumber || '—'}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-700">{order.outletName || '—'}</p>
+                        <p className="text-xs text-slate-400">{order.outletCode || ''}</p>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDate(order.orderDate)}</td>
+                      <td className="px-4 py-3 text-slate-600">{order.itemCount ?? 0}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{formatCurrency(order.grandTotal)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatCurrency(order.pendingAmount)}</td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                          {displayStatus(order.status)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
