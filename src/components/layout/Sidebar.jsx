@@ -22,7 +22,6 @@ const navItems = [
       'SALES_OFFICER',
       'SUPERVISOR',
       'SALES_REPRESENTATIVE',
-      'PROMOTER',
     ],
   },
   { id: 'beats', name: 'Beats', icon: Route, roles: ['ADMIN', 'SALES_OFFICER', 'SUPERVISOR'] },

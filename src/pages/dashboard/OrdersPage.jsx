@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  ChevronRight,
   ClipboardList,
+  Download,
   LoaderCircle,
   Minus,
   Plus,
   RefreshCw,
   ShoppingCart,
   Trash2,
+  Users,
 } from 'lucide-react';
 import { outletService } from '../../services/outletService';
 import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { visitService } from '../../services/visitService';
 
-const orderTakerRoles = ['SALES_REPRESENTATIVE', 'PROMOTER', 'SUPERVISOR', 'SALES_OFFICER'];
+const orderTakerRoles = ['SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'];
+const teamOnlyViewerRoles = ['NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER'];
 const orderViewerRoles = [
   'ADMIN',
   'NATIONAL_HEAD',
@@ -76,10 +80,23 @@ const fieldClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2
 export default function OrdersPage({ currentUser }) {
   const canCreateOrders = orderTakerRoles.includes(currentUser?.role);
   const canViewOrders = orderViewerRoles.includes(currentUser?.role);
+  const teamOnlyViewer = teamOnlyViewerRoles.includes(currentUser?.role);
   const [products, setProducts] = useState([]);
   const [outlets, setOutlets] = useState([]);
   const [activeVisits, setActiveVisits] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [orderTotals, setOrderTotals] = useState({ totalOrders: 0, orderValue: 0, pendingAmount: 0 });
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [teamPageInfo, setTeamPageInfo] = useState({ page: 0, totalPages: 0, totalElements: 0 });
+  const [teamPath, setTeamPath] = useState([]);
+  const [activeTab, setActiveTab] = useState(teamOnlyViewer ? 'team' : 'my');
+  const [hasTeam, setHasTeam] = useState(false);
+  const [teamRootChecked, setTeamRootChecked] = useState(false);
+  const [teamLoading, setTeamLoading] = useState(false);
+  const [exportLoading, setExportLoading] = useState(false);
+  const [pageInfo, setPageInfo] = useState({ page: 0, size: 20, totalPages: 0, totalElements: 0 });
+  const [page, setPage] = useState(0);
+  const [teamPage, setTeamPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [listLoading, setListLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -90,6 +107,9 @@ export default function OrdersPage({ currentUser }) {
   const [feedback, setFeedback] = useState(null);
   const [productSearch, setProductSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [appliedStatusFilter, setAppliedStatusFilter] = useState('');
+  const [orderNumberFilter, setOrderNumberFilter] = useState('');
+  const [appliedOrderNumber, setAppliedOrderNumber] = useState('');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [appliedRange, setAppliedRange] = useState(getInitialDateRange);
   const [showOrderForm, setShowOrderForm] = useState(false);
@@ -114,6 +134,8 @@ export default function OrdersPage({ currentUser }) {
   );
   const selectedVisit = activeVisits.find((visit) => visit.visitId === selectedVisitId);
   const selectedOutlet = outlets.find((outlet) => outlet.id === selectedOutletId);
+  const currentTeamMember = teamPath.length > 0 ? teamPath[teamPath.length - 1] : null;
+  const currentTab = teamOnlyViewer ? 'team' : activeTab;
   const availableProducts = useMemo(() => {
     const query = productSearch.trim().toLowerCase();
     return products.filter((product) => (
@@ -192,24 +214,95 @@ export default function OrdersPage({ currentUser }) {
   }, [canCreateOrders, currentUser?.id]);
 
   const loadOrders = useCallback(async () => {
+    if (!canViewOrders) return;
+    if (currentTab === 'team' && teamRootChecked && !hasTeam && !teamOnlyViewer) return;
     setListLoading(true);
     setError('');
     try {
-      const result = await orderService.getOrders({
+      const result = await orderService.getTeamOrders({
         ...appliedRange,
-        status: statusFilter,
+        status: appliedStatusFilter,
+        orderNumber: appliedOrderNumber.trim(),
+        page,
+        size: pageInfo.size,
+        myOrdersOnly: currentTab === 'my',
+        includeTeam: true,
+        ...(currentTab === 'team' && currentTeamMember ? { memberId: currentTeamMember.id } : {}),
       });
-      if (!Array.isArray(result)) {
+      if (!result || !Array.isArray(result.items) || !result.totals) {
         throw new Error('The orders API returned an unexpected response.');
       }
-      setOrders(result);
+      setOrders(result.items);
+      setOrderTotals(result.totals);
+      setPageInfo({
+        page: result.page ?? page,
+        size: result.size ?? pageInfo.size,
+        totalPages: result.totalPages ?? 0,
+        totalElements: result.totalElements ?? 0,
+      });
     } catch (requestError) {
       setOrders([]);
+      setOrderTotals({ totalOrders: 0, orderValue: 0, pendingAmount: 0 });
       setError(requestError.message || 'Unable to load orders.');
     } finally {
       setListLoading(false);
     }
-  }, [appliedRange, statusFilter]);
+  }, [
+    appliedOrderNumber,
+    appliedRange,
+    appliedStatusFilter,
+    canViewOrders,
+    currentTeamMember,
+    currentTab,
+    hasTeam,
+    page,
+    pageInfo.size,
+    teamRootChecked,
+    teamOnlyViewer,
+  ]);
+
+  const loadTeamMembers = useCallback(async () => {
+    if (!canViewOrders) return;
+    setTeamLoading(true);
+    try {
+      const result = await orderService.getTeamMembers({
+        ...appliedRange,
+        status: appliedStatusFilter,
+        orderNumber: appliedOrderNumber.trim(),
+        memberId: currentTeamMember?.id,
+        page: teamPage,
+        size: 20,
+      });
+      if (!result || !Array.isArray(result.items)) {
+        throw new Error('The team members API returned an unexpected response.');
+      }
+      setTeamMembers(result.items);
+      setTeamPageInfo({
+        page: result.page ?? teamPage,
+        totalPages: result.totalPages ?? 0,
+        totalElements: result.totalElements ?? 0,
+      });
+      if (!currentTeamMember) {
+        setHasTeam(result.totalElements > 0);
+        setTeamRootChecked(true);
+        if (result.totalElements === 0 && !teamOnlyViewer) setActiveTab('my');
+      }
+    } catch (requestError) {
+      setTeamMembers([]);
+      setError(requestError.message || 'Unable to load team members.');
+      if (!currentTeamMember) setTeamRootChecked(true);
+    } finally {
+      setTeamLoading(false);
+    }
+  }, [
+    appliedOrderNumber,
+    appliedRange,
+    appliedStatusFilter,
+    canViewOrders,
+    currentTeamMember,
+    teamOnlyViewer,
+    teamPage,
+  ]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -220,6 +313,11 @@ export default function OrdersPage({ currentUser }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadOrders();
   }, [loadOrders]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadTeamMembers();
+  }, [loadTeamMembers]);
 
   const resetForm = () => {
     setShowOrderForm(false);
@@ -343,7 +441,15 @@ export default function OrdersPage({ currentUser }) {
       const successMessage = `${saveAsDraft ? 'Draft saved' : 'Order placed'}${result?.orderNumber ? ` · ${result.orderNumber}` : ''}.`;
       resetForm();
       setNotice(successMessage);
-      await loadOrders();
+      if (currentTab !== 'my') {
+        setActiveTab('my');
+        setTeamPath([]);
+        setPage(0);
+      } else if (page !== 0) {
+        setPage(0);
+      } else {
+        await loadOrders();
+      }
     } catch (requestError) {
       setFeedback({ type: 'error', text: requestError.message || 'Unable to create order.' });
     } finally {
@@ -358,6 +464,47 @@ export default function OrdersPage({ currentUser }) {
       return;
     }
     setAppliedRange({ ...dateRange });
+    setAppliedStatusFilter(statusFilter);
+    setAppliedOrderNumber(orderNumberFilter.trim());
+    setPage(0);
+    setTeamPage(0);
+  };
+
+  const openTeamMember = (member) => {
+    setTeamPath((path) => [...path, member]);
+    setPage(0);
+    setTeamPage(0);
+  };
+
+  const returnToTeamLevel = (depth) => {
+    setTeamPath((path) => path.slice(0, depth));
+    setPage(0);
+    setTeamPage(0);
+  };
+
+  const exportOrders = async () => {
+    setExportLoading(true);
+    setError('');
+    try {
+      const blob = await orderService.exportTeamOrders({
+        ...appliedRange,
+        status: appliedStatusFilter,
+        orderNumber: appliedOrderNumber.trim(),
+        myOrdersOnly: currentTab === 'my',
+        includeTeam: true,
+        ...(currentTab === 'team' && currentTeamMember ? { memberId: currentTeamMember.id } : {}),
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'orders.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to export orders.');
+    } finally {
+      setExportLoading(false);
+    }
   };
 
   if (!canViewOrders) {
@@ -384,7 +531,7 @@ export default function OrdersPage({ currentUser }) {
             </p>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => { loadResources(); loadOrders(); }} disabled={loading || listLoading}
+            <button type="button" onClick={() => { loadResources(); loadOrders(); loadTeamMembers(); }} disabled={loading || listLoading || teamLoading}
               className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
               <RefreshCw className={`h-4 w-4 ${loading || listLoading ? 'animate-spin' : ''}`} /> Refresh
             </button>
@@ -614,7 +761,109 @@ export default function OrdersPage({ currentUser }) {
           </form>
         )}
 
-        <form onSubmit={applyFilters} className="mb-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+        <div className="mb-4 flex flex-wrap gap-2 border-b border-slate-200">
+          {!teamOnlyViewer && (
+            <button type="button" onClick={() => { setActiveTab('my'); setTeamPath([]); setPage(0); }}
+              className={`border-b-2 px-4 py-3 text-sm font-bold transition ${
+                currentTab === 'my' ? 'border-[#0D9488] text-[#0D9488]' : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}>
+              My Orders
+            </button>
+          )}
+          {(hasTeam || teamOnlyViewer) && (
+            <button type="button" onClick={() => { setActiveTab('team'); setTeamPath([]); setPage(0); setTeamPage(0); }}
+              className={`border-b-2 px-4 py-3 text-sm font-bold transition ${
+                currentTab === 'team' ? 'border-[#0D9488] text-[#0D9488]' : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}>
+              Team Orders
+            </button>
+          )}
+        </div>
+
+        {currentTab === 'team' && (
+          <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <nav aria-label="Team breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1 text-sm">
+                <button type="button" onClick={() => returnToTeamLevel(0)}
+                  className="font-bold text-[#0D9488] hover:underline">All My Team</button>
+                {teamPath.map((member, index) => (
+                  <span key={member.id} className="inline-flex items-center gap-1">
+                    <ChevronRight className="h-4 w-4 text-slate-300" />
+                    <button type="button" onClick={() => returnToTeamLevel(index + 1)}
+                      className={`max-w-[180px] truncate font-semibold ${
+                        index === teamPath.length - 1 ? 'text-slate-800' : 'text-[#0D9488] hover:underline'
+                      }`}>
+                      {member.fullName || member.userName}
+                    </button>
+                  </span>
+                ))}
+              </nav>
+              <label className="w-full text-xs font-bold text-slate-600 sm:max-w-xs">
+                Open a direct report
+                <select value="" onChange={(event) => {
+                  const member = teamMembers.find((item) => item.id === event.target.value);
+                  if (member) openTeamMember(member);
+                }} className={`${fieldClass} mt-1`}>
+                  <option value="">Choose team member</option>
+                  {teamMembers.map((member) => (
+                    <option key={member.id} value={member.id}>{member.fullName || member.userName} · {displayStatus(member.role)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {teamLoading ? (
+              <p className="py-6 text-center text-sm font-medium text-slate-500">Loading direct reports...</p>
+            ) : teamMembers.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">
+                No direct reports at this level.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {teamMembers.map((member) => (
+                  <button type="button" key={member.id} onClick={() => openTeamMember(member)}
+                    className="rounded-xl border border-slate-200 p-4 text-left transition hover:border-teal-300 hover:bg-teal-50/50">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-extrabold text-slate-800">{member.fullName || member.userName}</p>
+                        <p className="mt-1 text-xs font-semibold text-slate-500">{displayStatus(member.role)}</p>
+                      </div>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                    </div>
+                    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-slate-400">Orders</p>
+                        <p className="mt-1 text-sm font-extrabold text-slate-800">{member.totals?.totalOrders ?? 0}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-slate-400">Value</p>
+                        <p className="mt-1 truncate text-sm font-extrabold text-slate-800">{formatCurrency(member.totals?.orderValue)}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-slate-400">Pending</p>
+                        <p className="mt-1 truncate text-sm font-extrabold text-slate-800">{formatCurrency(member.totals?.pendingAmount)}</p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+            {teamPageInfo.totalPages > 1 && (
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+                <span>{teamPageInfo.totalElements} direct report(s)</span>
+                <div className="flex gap-2">
+                  <button type="button" disabled={teamPage === 0 || teamLoading}
+                    onClick={() => setTeamPage((value) => Math.max(0, value - 1))}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold disabled:opacity-40">Previous</button>
+                  <button type="button" disabled={teamPage + 1 >= teamPageInfo.totalPages || teamLoading}
+                    onClick={() => setTeamPage((value) => value + 1)}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold disabled:opacity-40">Next</button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        <form onSubmit={applyFilters} className="mb-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:items-end">
           <label className="text-xs font-bold text-slate-700">
             From date
             <input type="date" required value={dateRange.fromDate}
@@ -635,20 +884,69 @@ export default function OrdersPage({ currentUser }) {
               {orderStatuses.map((status) => <option key={status} value={status}>{displayStatus(status)}</option>)}
             </select>
           </label>
+          <label className="text-xs font-bold text-slate-700">
+            Order number
+            <input type="search" value={orderNumberFilter} onChange={(event) => setOrderNumberFilter(event.target.value)}
+              placeholder="Search order number" className={`${fieldClass} mt-1.5`} />
+          </label>
           <button type="submit" className="rounded-xl bg-slate-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700">
             Apply filters
           </button>
+          <button type="button" onClick={exportOrders} disabled={exportLoading || listLoading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            {exportLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            Export CSV
+          </button>
+          {currentTab === 'team' && teamMembers.length > 0 && (
+            <label className="text-xs font-bold text-slate-700 xl:col-span-2">
+              Member
+              <select value="" onChange={(event) => {
+                const member = teamMembers.find((item) => item.id === event.target.value);
+                if (member) openTeamMember(member);
+              }} className={`${fieldClass} mt-1.5`}>
+                <option value="">All members in this team</option>
+                {teamMembers.map((member) => (
+                  <option key={member.id} value={member.id}>{member.fullName || member.userName}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </form>
 
+        <div className="mb-4 grid gap-3 sm:grid-cols-3">
+          {[
+            { label: 'Total Orders', value: orderTotals.totalOrders ?? 0 },
+            { label: 'Order Value', value: formatCurrency(orderTotals.orderValue) },
+            { label: 'Pending', value: formatCurrency(orderTotals.pendingAmount) },
+          ].map((card) => (
+            <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{card.label}</p>
+              <p className="mt-2 text-xl font-extrabold text-slate-900">{card.value}</p>
+            </div>
+          ))}
+        </div>
+
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-4 sm:px-5">
-            <ClipboardList className="h-5 w-5 text-[#0D9488]" />
-            <h2 className="text-sm font-extrabold text-slate-800">
-              {listLoading ? 'Loading orders...' : `${orders.length} order(s)`}
-            </h2>
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+            <div className="flex items-center gap-2">
+              {currentTab === 'team'
+                ? <Users className="h-5 w-5 text-[#0D9488]" />
+                : <ClipboardList className="h-5 w-5 text-[#0D9488]" />}
+              <h2 className="text-sm font-extrabold text-slate-800">
+                {listLoading ? 'Loading orders...' : `${pageInfo.totalElements} order(s)`}
+              </h2>
+            </div>
+            {pageInfo.totalPages > 0 && (
+              <span className="text-xs font-semibold text-slate-400">
+                Page {pageInfo.page + 1} of {pageInfo.totalPages}
+              </span>
+            )}
           </div>
           {listLoading ? (
-            <p className="p-10 text-center text-sm font-semibold text-slate-500">Loading orders...</p>
+            <div role="status" className="p-10 text-center text-sm font-semibold text-slate-500">
+              <LoaderCircle className="mx-auto mb-2 h-5 w-5 animate-spin text-teal-600" />
+              Loading orders...
+            </div>
           ) : orders.length === 0 ? (
             <div className="p-10 text-center">
               <ShoppingCart className="mx-auto mb-2 h-8 w-8 text-slate-300" />
@@ -657,15 +955,15 @@ export default function OrdersPage({ currentUser }) {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-4 py-3">Order</th>
+                    <th className="px-4 py-3">Order No</th>
+                    <th className="px-4 py-3">Placed By</th>
+                    <th className="px-4 py-3">Reporting To</th>
                     <th className="px-4 py-3">Outlet</th>
                     <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Items</th>
-                    <th className="px-4 py-3">Total</th>
-                    <th className="px-4 py-3">Pending</th>
+                    <th className="px-4 py-3">Amount</th>
                     <th className="px-4 py-3">Status</th>
                   </tr>
                 </thead>
@@ -674,13 +972,19 @@ export default function OrdersPage({ currentUser }) {
                     <tr key={order.id || order.orderNumber} className="hover:bg-slate-50/70">
                       <td className="whitespace-nowrap px-4 py-3 font-bold text-slate-800">{order.orderNumber || '—'}</td>
                       <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-700">{order.createdByName || order.createdBy || '—'}</p>
+                        <p className="text-xs text-slate-400">{displayStatus(order.createdByRole)}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-700">{order.reportingToName || '—'}</p>
+                        <p className="text-xs text-slate-400">{order.reportingToRole ? displayStatus(order.reportingToRole) : ''}</p>
+                      </td>
+                      <td className="px-4 py-3">
                         <p className="font-semibold text-slate-700">{order.outletName || '—'}</p>
                         <p className="text-xs text-slate-400">{order.outletCode || ''}</p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDate(order.orderDate)}</td>
-                      <td className="px-4 py-3 text-slate-600">{order.itemCount ?? 0}</td>
                       <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{formatCurrency(order.grandTotal)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatCurrency(order.pendingAmount)}</td>
                       <td className="px-4 py-3">
                         <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
                           {displayStatus(order.status)}
@@ -690,6 +994,19 @@ export default function OrdersPage({ currentUser }) {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+          {pageInfo.totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+              <span>{pageInfo.totalElements} matching order(s)</span>
+              <div className="flex gap-2">
+                <button type="button" disabled={page === 0 || listLoading}
+                  onClick={() => setPage((value) => Math.max(0, value - 1))}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold disabled:opacity-40">Previous</button>
+                <button type="button" disabled={page + 1 >= pageInfo.totalPages || listLoading}
+                  onClick={() => setPage((value) => value + 1)}
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold disabled:opacity-40">Next</button>
+              </div>
             </div>
           )}
         </section>

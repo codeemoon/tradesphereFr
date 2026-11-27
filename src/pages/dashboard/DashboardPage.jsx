@@ -33,7 +33,6 @@ export default function DashboardPage() {
     'SALES_OFFICER',
     'SUPERVISOR',
     'SALES_REPRESENTATIVE',
-    'PROMOTER',
   ].includes(currentUser?.role);
   const canViewMyBeats = isFieldUser || currentUser?.role === 'SUPERVISOR';
   const canManageBeats = ['ADMIN', 'SALES_OFFICER', 'SUPERVISOR'].includes(currentUser?.role);
