@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Camera, Check, LoaderCircle, MapPin, Navigation, RefreshCw, Store } from 'lucide-react';
+import {
+  CalendarDays,
+  Camera,
+  Check,
+  ChevronDown,
+  LoaderCircle,
+  MapPin,
+  Navigation,
+  RefreshCw,
+  Store,
+} from 'lucide-react';
 import { beatService } from '../../services/beatService';
 import { getBeatOutletDetails } from '../../services/outletService';
 import { visitService } from '../../services/visitService';
@@ -103,8 +113,12 @@ export default function VisitPlanningPage({ currentUser }) {
   const [visits, setVisits] = useState([]);
   const [visitsLoading, setVisitsLoading] = useState(false);
   const [visitsError, setVisitsError] = useState('');
+  const [reservedOutletCodes, setReservedOutletCodes] = useState([]);
+  const [reservedOutletsLoading, setReservedOutletsLoading] = useState(false);
+  const [reservedOutletsError, setReservedOutletsError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [activePanel, setActivePanel] = useState('outlets');
   const [photoFiles, setPhotoFiles] = useState({});
   const [checkoutOutcomes, setCheckoutOutcomes] = useState({});
   const [checkoutRemarks, setCheckoutRemarks] = useState({});
@@ -177,6 +191,35 @@ export default function VisitPlanningPage({ currentUser }) {
   const selectedBeat = scheduledBeats.find((beat) => beat.beatId === selectedBeatId)
     || scheduledBeats[0];
 
+  const loadReservedOutlets = useCallback(async () => {
+    if (!selectedBeat || !plannedDate) {
+      setReservedOutletCodes([]);
+      setReservedOutletsError('');
+      setReservedOutletsLoading(false);
+      return;
+    }
+
+    setReservedOutletsLoading(true);
+    setReservedOutletsError('');
+    try {
+      const result = await visitService.getReservedOutletCodes(selectedBeat.beatId, plannedDate);
+      if (!Array.isArray(result)) {
+        throw new Error('Unexpected response while checking outlets already planned for this beat.');
+      }
+      setReservedOutletCodes(result);
+    } catch (requestError) {
+      setReservedOutletCodes([]);
+      setReservedOutletsError(requestError.message || 'Unable to check outlet availability.');
+    } finally {
+      setReservedOutletsLoading(false);
+    }
+  }, [plannedDate, selectedBeat]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadReservedOutlets();
+  }, [loadReservedOutlets]);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedOutletIds([]);
@@ -223,7 +266,7 @@ export default function VisitPlanningPage({ currentUser }) {
     loadVisits();
   }, [loadVisits]);
 
-  const plannedOutletIds = useMemo(
+  const myPlannedOutletIds = useMemo(
     () => new Set(visits.flatMap((visit) => {
       const outletsInVisit = Array.isArray(visit.outletVisits) && visit.outletVisits.length > 0
         ? visit.outletVisits
@@ -237,6 +280,10 @@ export default function VisitPlanningPage({ currentUser }) {
         .filter(Boolean);
     })),
     [visits],
+  );
+  const plannedOutletIds = useMemo(
+    () => new Set([...myPlannedOutletIds, ...reservedOutletCodes]),
+    [myPlannedOutletIds, reservedOutletCodes],
   );
   const visitOutletRows = useMemo(
     () => visits.flatMap((visit) => {
@@ -313,9 +360,10 @@ export default function VisitPlanningPage({ currentUser }) {
             return [...visitsById.values()];
           });
           setSelectedOutletIds([]);
+          setActivePanel('visits');
         }
       }
-      await loadVisits();
+      await Promise.all([loadVisits(), loadReservedOutlets()]);
     } catch (requestError) {
       setFeedback({ type: 'error', text: requestError.message || 'Unable to plan visits.' });
     } finally {
@@ -416,12 +464,12 @@ export default function VisitPlanningPage({ currentUser }) {
   }
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
-      <div className="mx-auto max-w-[1400px]">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
+      <div className="w-full">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-2 text-xs font-semibold text-slate-400">Field dashboard</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Visits</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Visits</h1>
             <p className="mt-1 text-sm font-medium text-slate-500">
               Plan outlet visits, then check in and out with a photo and GPS location.
             </p>
@@ -432,10 +480,10 @@ export default function VisitPlanningPage({ currentUser }) {
           </button>
         </div>
 
-        <form onSubmit={handlePlanVisits} className="space-y-5">
-          <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-2">
+        <form onSubmit={handlePlanVisits} className="space-y-3">
+          <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
             <label className="block">
-              <span className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-700">
+              <span className="mb-1.5 flex items-center gap-2 text-xs font-bold text-slate-700">
                 <CalendarDays className="h-4 w-4 text-[#0D9488]" /> Visit date
               </span>
               <input type="date" required min={today} max={maxPlanDate} value={plannedDate}
@@ -448,17 +496,17 @@ export default function VisitPlanningPage({ currentUser }) {
                     || '',
                   );
                 }}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100" />
-              <span className="mt-1 block text-xs text-slate-400">Plans can be made up to 30 days ahead.</span>
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100" />
+              <span className="mt-1 block text-[11px] text-slate-400">Plan up to 30 days ahead.</span>
             </label>
 
             <label className="block">
-              <span className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-700">
+              <span className="mb-1.5 flex items-center gap-2 text-xs font-bold text-slate-700">
                 <MapPin className="h-4 w-4 text-[#0D9488]" /> Allocated beat
               </span>
               <select value={selectedBeat?.beatId || ''} required disabled={beatsLoading || scheduledBeats.length === 0}
                 onChange={(event) => setSelectedBeatId(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-50">
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-50">
                 <option value="">
                   {beatsLoading ? 'Loading your beats...' : scheduledBeats.length === 0 ? `No beats scheduled for ${weekday}` : 'Select a beat'}
                 </option>
@@ -468,8 +516,8 @@ export default function VisitPlanningPage({ currentUser }) {
                   </option>
                 ))}
               </select>
-              <span className="mt-1 block text-xs text-slate-400">
-                Only beats scheduled for {weekday} are available on this date.
+              <span className="mt-1 block text-[11px] text-slate-400">
+                {weekday} schedule · only beats for this day are shown
               </span>
             </label>
           </section>
@@ -480,44 +528,89 @@ export default function VisitPlanningPage({ currentUser }) {
             </div>
           )}
 
-          {selectedBeat && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">Choose outlets</h2>
-                  <p className="text-xs text-slate-500">
-                    {selectedBeat.beatId} · {outlets.length} available outlet(s)
-                  </p>
-                </div>
-                <button type="button" onClick={() => {
-                  const selectableIds = outlets
-                    .filter((outlet) => outlet.id
-                      && !plannedOutletIds.has(outlet.id)
-                      && !plannedOutletIds.has(outlet.outletCode))
-                    .map((outlet) => outlet.id);
-                  if (selectableIds.length > 0 && selectableIds.every((id) => selectedOutletIds.includes(id))) {
-                    setSelectedOutletIds(selectedOutletIds.filter((id) => !selectableIds.includes(id)));
-                    setFeedback(null);
-                    return;
-                  }
-                  const combined = [...new Set([...selectedOutletIds, ...selectableIds])];
-                  if (combined.length > 20) {
-                    setFeedback({ type: 'warning', text: 'Select up to 20 outlets per request; each outlet creates a separate visit.' });
-                    setSelectedOutletIds(combined.slice(0, 20));
-                  } else {
-                    setFeedback(null);
-                    setSelectedOutletIds(combined);
-                  }
-                }} disabled={outletsLoading || outlets.length === 0}
-                  className="self-start rounded-lg px-3 py-2 text-xs font-bold text-[#0D9488] hover:bg-teal-50 disabled:text-slate-300 sm:self-auto">
-                  Select all available
-                </button>
-              </div>
+          {feedback && (
+            <div role="alert" className={`rounded-xl border p-3 text-sm font-semibold ${
+              feedback.type === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : feedback.type === 'warning'
+                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                  : 'border-rose-200 bg-rose-50 text-rose-700'
+            }`}>
+              {feedback.text}
+            </div>
+          )}
 
-              {outletsError && (
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <button
+              type="button"
+              onClick={() => setActivePanel('outlets')}
+              aria-expanded={activePanel === 'outlets'}
+              className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left transition hover:bg-slate-50 sm:px-4"
+            >
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-slate-800">Choose outlets</span>
+                <span className="mt-0.5 block truncate text-xs text-slate-500">
+                  {selectedBeat
+                    ? `${selectedBeat.beatId} · ${outlets.length} outlet(s) · ${selectedOutletIds.length} selected`
+                    : `Select a beat scheduled for ${weekday} above`}
+                </span>
+              </span>
+              <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-300 ${
+                activePanel === 'outlets' ? 'rotate-180' : ''
+              }`} />
+            </button>
+            <div className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+              activePanel === 'outlets' ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+            }`}>
+              <div className="min-h-0 overflow-hidden">
+                {selectedBeat ? (
+                  <>
+                    <div className="border-t border-slate-100 p-3 sm:p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-slate-500">
+                          Select up to 20 available outlets. Each selection creates a separate visit.
+                        </p>
+                        <button type="button" onClick={() => {
+                          const selectableIds = outlets
+                            .filter((outlet) => outlet.id
+                              && !plannedOutletIds.has(outlet.id)
+                              && !plannedOutletIds.has(outlet.outletCode))
+                            .map((outlet) => outlet.id);
+                          if (selectableIds.length > 0 && selectableIds.every((id) => selectedOutletIds.includes(id))) {
+                            setSelectedOutletIds(selectedOutletIds.filter((id) => !selectableIds.includes(id)));
+                            setFeedback(null);
+                            return;
+                          }
+                          const combined = [...new Set([...selectedOutletIds, ...selectableIds])];
+                          if (combined.length > 20) {
+                            setFeedback({ type: 'warning', text: 'Select up to 20 outlets per request; each outlet creates a separate visit.' });
+                            setSelectedOutletIds(combined.slice(0, 20));
+                          } else {
+                            setFeedback(null);
+                            setSelectedOutletIds(combined);
+                          }
+                        }} disabled={outletsLoading || outlets.length === 0}
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-[#0D9488] hover:bg-teal-50 disabled:text-slate-300">
+                          Select all available
+                        </button>
+                      </div>
+                    </div>
+                    <div className="px-3 pb-3 sm:px-4 sm:pb-4">
+                      {outletsError && (
                 <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-800">
                   {outletsError}
                 </div>
+              )}
+              {reservedOutletsError && (
+                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
+                  <span>{reservedOutletsError} Planning is disabled until availability can be verified.</span>
+                  <button type="button" onClick={loadReservedOutlets} className="font-bold underline">
+                    Retry
+                  </button>
+                </div>
+              )}
+              {reservedOutletsLoading && (
+                <p className="mb-3 text-xs font-medium text-slate-500">Checking which outlets are already planned for this beat...</p>
               )}
               <p className="mb-3 text-xs text-slate-400">
                 You can select up to 20 outlets per request. Each outlet creates its own visit.
@@ -526,20 +619,20 @@ export default function VisitPlanningPage({ currentUser }) {
               {outletsLoading ? (
                 <div className="py-10 text-center text-sm font-semibold text-slate-500">Loading beat outlets...</div>
               ) : outlets.length === 0 ? (
-                <div className="rounded-xl bg-slate-50 p-8 text-center">
+                <div className="rounded-xl bg-slate-50 p-6 text-center">
                   <Store className="mx-auto mb-2 h-7 w-7 text-slate-300" />
                   <p className="text-sm font-bold text-slate-700">No outlets found for this beat</p>
                   <p className="mt-1 text-xs text-slate-500">Ask your admin to add outlets to the beat.</p>
                 </div>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {outlets.map((outlet) => {
                     const alreadyPlanned = plannedOutletIds.has(outlet.id)
                       || plannedOutletIds.has(outlet.outletCode);
                     const isSelected = selectedOutletIds.includes(outlet.id);
                     return (
                       <label key={outlet.id || outlet.outletCode}
-                        className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition ${
+                        className={`flex cursor-pointer gap-2.5 rounded-lg border p-3 transition ${
                           alreadyPlanned
                             ? 'cursor-not-allowed border-slate-200 bg-slate-50 opacity-70'
                             : isSelected
@@ -559,7 +652,10 @@ export default function VisitPlanningPage({ currentUser }) {
                           </span>
                           {alreadyPlanned && (
                             <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                              <Check className="h-3 w-3" /> Already planned for this date
+                              <Check className="h-3 w-3" />
+                              {myPlannedOutletIds.has(outlet.id) || myPlannedOutletIds.has(outlet.outletCode)
+                                ? 'Already planned for this date'
+                                : 'Already planned for this beat and date'}
                             </span>
                           )}
                         </span>
@@ -568,53 +664,66 @@ export default function VisitPlanningPage({ currentUser }) {
                   })}
                 </div>
               )}
-            </section>
-          )}
-
-          {feedback && (
-            <div role="alert" className={`rounded-xl border p-4 text-sm font-semibold ${
-              feedback.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : feedback.type === 'warning'
-                  ? 'border-amber-200 bg-amber-50 text-amber-800'
-                  : 'border-rose-200 bg-rose-50 text-rose-700'
-            }`}>
-              {feedback.text}
+                      <div className="mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-xs font-medium text-slate-500">
+                          {selectedOutletIds.length} outlet(s) selected
+                        </p>
+                        <button type="submit" disabled={submitting || outletsLoading || reservedOutletsLoading
+                          || Boolean(reservedOutletsError) || selectedOutletIds.length === 0}
+                          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0D9488] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-50">
+                          <CalendarDays className="h-4 w-4" />
+                          {submitting ? 'Planning visits...' : 'Plan selected visits'}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <p className="border-t border-slate-100 p-4 text-sm text-slate-500">
+                    Choose a beat scheduled for {weekday} to see its outlets.
+                  </p>
+                )}
+              </div>
             </div>
-          )}
-
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium text-slate-500">{selectedOutletIds.length} outlet(s) selected</p>
-            <button type="submit" disabled={submitting || outletsLoading || selectedOutletIds.length === 0}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0D9488] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-50">
-              <CalendarDays className="h-4 w-4" />
-              {submitting ? 'Planning visits...' : 'Plan selected visits'}
-            </button>
-          </div>
+          </section>
         </form>
 
-        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-extrabold text-slate-900">Visits on {plannedDate}</h2>
-              <p className="text-xs text-slate-500">
-                Check in with a                 Required photo at the outlet within 100 m. Check-out location is verified against the same radius.
-              </p>
-            </div>
+        <section className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActivePanel('visits')}
+              aria-expanded={activePanel === 'visits'}
+              className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-3 text-left transition hover:bg-slate-50 sm:px-4"
+            >
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-slate-800">Planned visits</span>
+                <span className="mt-0.5 block truncate text-xs text-slate-500">
+                  {plannedDate} · {visitOutletRows.length} visit outlet(s)
+                </span>
+              </span>
+              <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-300 ${
+                activePanel === 'visits' ? 'rotate-180' : ''
+              }`} />
+            </button>
             <button type="button" onClick={loadVisits} disabled={visitsLoading}
-              aria-label="Refresh visits" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50">
+              aria-label="Refresh visits" className="mr-2 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50">
               <RefreshCw className={`h-4 w-4 ${visitsLoading ? 'animate-spin' : ''}`} />
             </button>
           </div>
+          <div className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+            activePanel === 'visits' ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+          }`}>
+            <div className="min-h-0 overflow-hidden">
+              <div className="border-t border-slate-100 p-3 sm:p-4">
           {visitsError && (
             <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
               {visitsError}
             </div>
           )}
           {visitsLoading ? (
-            <p className="py-6 text-center text-sm font-semibold text-slate-500">Loading visits...</p>
+            <p className="py-5 text-center text-sm font-semibold text-slate-500">Loading visits...</p>
           ) : visitOutletRows.length === 0 ? (
-            <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">No visits found for this date.</p>
+            <p className="rounded-lg bg-slate-50 p-5 text-center text-sm text-slate-500">No visits found for this date.</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {visitOutletRows.map((outlet) => {
@@ -628,7 +737,7 @@ export default function VisitPlanningPage({ currentUser }) {
                 const needsRemarks = outcomesRequiringRemarks.includes(outcome);
 
                 return (
-                  <div key={rowKey} className="flex flex-col gap-1 py-4">
+                  <div key={rowKey} className="flex flex-col gap-1 py-3">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <p className="text-sm font-bold text-slate-800">
@@ -651,7 +760,7 @@ export default function VisitPlanningPage({ currentUser }) {
                     </div>
 
                     {canCheckIn && (
-                      <div className="mt-2 flex flex-col gap-3 rounded-xl border border-teal-100 bg-teal-50/50 p-3 sm:flex-row sm:items-end">
+                      <div className="mt-2 flex flex-col gap-2 rounded-lg border border-teal-100 bg-teal-50/50 p-2.5 sm:flex-row sm:items-end">
                         <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
                           <span className="mb-1.5 flex items-center gap-1.5">
                             <Camera className="h-4 w-4 text-[#0D9488]" /> Required photo of you at the outlet
@@ -687,7 +796,7 @@ export default function VisitPlanningPage({ currentUser }) {
                     )}
 
                     {canCheckOut && (
-                      <div className="mt-2 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                      <div className="mt-2 grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                         <label className="text-xs font-semibold text-slate-700">
                           Visit outcome
                           <select
@@ -754,6 +863,9 @@ export default function VisitPlanningPage({ currentUser }) {
               })}
             </div>
           )}
+              </div>
+            </div>
+          </div>
         </section>
       </div>
     </main>

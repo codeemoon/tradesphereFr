@@ -13,6 +13,10 @@ export const beatService = {
     return await fetchApi('/beats/assignable');
   },
 
+  getAssignableUsers: async () => {
+    return await fetchApi('/beats/assignable-users');
+  },
+
   assignBeat: async (beatId, userId) => {
     return await fetchApi(`/beats/assign/${encodeURIComponent(beatId)}`, {
       method: 'PATCH',

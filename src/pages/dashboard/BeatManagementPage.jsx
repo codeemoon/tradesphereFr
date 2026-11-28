@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { MapPinned, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { Eye, MapPinned, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { employeeService } from '../../services/employeeService';
 import { beatService } from '../../services/beatService';
 import { indianStates } from '../../constants/indianStates';
+import BeatOutletsPage from './BeatOutletsPage';
 
 const beatDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const beatFrequencies = ['DAILY', 'WEEKLY', 'MONTHLY', 'ALTERNATE_DAYS'];
@@ -26,6 +26,7 @@ export default function BeatManagementPage() {
   const { user: authUser } = useAuth();
   const currentUser = authUser?.user || authUser;
   const isAdmin = currentUser?.role === 'ADMIN';
+  const isSalesOfficer = currentUser?.role === 'SALES_OFFICER';
   const isBeatManager = ['SALES_OFFICER', 'SUPERVISOR'].includes(currentUser?.role);
   const canManageBeats = isAdmin || isBeatManager;
   const assignableRoles = useMemo(() => (
@@ -34,6 +35,7 @@ export default function BeatManagementPage() {
       : ['PROMOTER']
   ), [currentUser?.role]);
   const [beats, setBeats] = useState([]);
+  const [selectedBeatForView, setSelectedBeatForView] = useState(null);
   const [territories, setTerritories] = useState([]);
   const [teamUsers, setTeamUsers] = useState([]);
   const [assignmentSelections, setAssignmentSelections] = useState({});
@@ -59,7 +61,7 @@ export default function BeatManagementPage() {
       const [beatList, territoryList, activeUsers] = await Promise.all([
         isAdmin ? beatService.getAllBeats() : beatService.getAssignableBeats(),
         isAdmin ? beatService.getTerritories() : Promise.resolve([]),
-        isBeatManager ? employeeService.getActiveEmployees() : Promise.resolve([]),
+        isBeatManager ? beatService.getAssignableUsers() : Promise.resolve([]),
       ]);
 
       if (!Array.isArray(beatList) || !Array.isArray(territoryList) || !Array.isArray(activeUsers)) {
@@ -115,7 +117,8 @@ export default function BeatManagementPage() {
     const query = search.trim().toLowerCase();
     if (!query) return beats;
     return beats.filter((beat) =>
-      [beat.beatId, beat.userName, beat.territoryId, beat.city, beat.state]
+      [beat.beatId, beat.userName, beat.territoryId, beat.city, beat.state,
+        ...(Array.isArray(beat.assignedUserNames) ? beat.assignedUserNames : [])]
         .some((value) => value?.toLowerCase().includes(query)));
   }, [beats, search]);
   const selectedTerritory = territories.find((territory) => territory.territoryId === form.territoryId);
@@ -221,9 +224,7 @@ export default function BeatManagementPage() {
   };
 
   const handleAssignBeat = async (beat) => {
-    const assignedUserId = assignmentSelections[beat.beatId]
-      || teamUsers.find((user) => user.userName?.toLowerCase() === beat.userName?.toLowerCase())?.id
-      || '';
+    const assignedUserId = assignmentSelections[beat.beatId] || '';
     if (!assignedUserId) {
       toast.error('Select a team member before assigning this beat.');
       return;
@@ -233,6 +234,7 @@ export default function BeatManagementPage() {
     try {
       await beatService.assignBeat(beat.beatId, assignedUserId);
       toast.success('Beat assigned successfully.');
+      setAssignmentSelections((current) => ({ ...current, [beat.beatId]: '' }));
       await loadPageData();
     } catch (error) {
       toast.error(error.message || 'Unable to assign this beat.');
@@ -240,6 +242,17 @@ export default function BeatManagementPage() {
       setAssigningBeatId('');
     }
   };
+
+  if (selectedBeatForView) {
+    return (
+      <BeatOutletsPage
+        beat={selectedBeatForView}
+        onBack={() => setSelectedBeatForView(null)}
+        backLabel="Back to Beat Management"
+        showAssignmentInfo
+      />
+    );
+  }
 
   const toggleArrayValue = (field, value) => {
     setForm((current) => {
@@ -278,18 +291,18 @@ export default function BeatManagementPage() {
   }
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
-      <div className="mx-auto max-w-[1400px]">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-5">
+      <div className="w-full">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-2 text-xs font-semibold text-slate-400">{isAdmin ? 'Admin' : 'Team management'}</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
               {isAdmin ? 'Beat Management' : 'Assign Beats'}
             </h1>
             <p className="mt-1 text-sm font-medium text-slate-500">
               {isAdmin
                 ? 'Create and maintain beats. Team managers assign them separately.'
-                : 'Assign available beats to eligible members of your team.'}
+                : 'Assign beats to eligible members of your team. Existing assignments stay available for additional team members.'}
             </p>
           </div>
           <div className="flex gap-2">
@@ -314,8 +327,8 @@ export default function BeatManagementPage() {
         )}
 
         {formOpen && isAdmin && (
-          <form onSubmit={handleSubmit} className="mb-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="mb-5 flex items-start justify-between gap-4">
+          <form onSubmit={handleSubmit} className="mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="mb-4 flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">{editingBeatId ? 'Update Beat' : 'Create Beat'}</h2>
                 <p className="mt-1 text-xs text-slate-500">Set up the beat, schedule and outlets. Assignment is managed separately.</p>
@@ -442,7 +455,7 @@ export default function BeatManagementPage() {
           </form>
         )}
 
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-900">All Beats</h2>
             <p className="text-xs text-slate-500">
@@ -454,11 +467,11 @@ export default function BeatManagementPage() {
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm font-semibold text-slate-500">
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm font-semibold text-slate-500">
             Loading beats...
           </div>
         ) : filteredBeats.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
             <MapPinned className="mx-auto mb-3 h-8 w-8 text-slate-300" />
             <h3 className="font-bold text-slate-800">No beats found</h3>
             <p className="mt-1 text-xs text-slate-500">
@@ -466,36 +479,44 @@ export default function BeatManagementPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
+              <table className={`w-full ${isAdmin ? 'min-w-[915px]' : isSalesOfficer ? 'min-w-[1175px]' : 'min-w-[1085px]'} table-fixed text-left text-sm`}>
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-5 py-3">Beat ID</th>
-                    <th className="px-5 py-3">Assigned user</th>
-                    <th className="px-5 py-3">Territory / Location</th>
-                    <th className="px-5 py-3">Schedule</th>
-                    <th className="px-5 py-3">Outlets</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
+                    <th className="w-[100px] px-4 py-2.5">Beat ID</th>
+                    <th className="w-[190px] px-4 py-2.5">Assigned users</th>
+                    <th className="w-[170px] px-4 py-2.5">Territory / Location</th>
+                    <th className="w-[190px] px-4 py-2.5">Schedule</th>
+                    <th className="w-[75px] px-4 py-2.5">Outlets</th>
+                    <th className="w-[90px] px-4 py-2.5">Status</th>
+                    <th className={`${isAdmin ? 'w-[100px]' : isSalesOfficer ? 'w-[360px]' : 'w-[270px]'} px-4 py-2.5 text-right`}>Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredBeats.map((beat) => (
                     <tr key={beat.beatId} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-4 font-bold text-slate-900">{beat.beatId}</td>
-                      <td className="px-5 py-4 text-slate-700">{beat.userName || '—'}</td>
-                      <td className="px-5 py-4 text-slate-700">
+                      <td className="px-4 py-3 font-bold text-slate-900">{beat.beatId}</td>
+                      <td className="px-4 py-3 text-slate-700">
+                        <span className="block truncate" title={(Array.isArray(beat.assignedUserNames) && beat.assignedUserNames.length > 0
+                          ? beat.assignedUserNames.join(', ')
+                          : beat.userName) || '—'}>
+                          {(Array.isArray(beat.assignedUserNames) && beat.assignedUserNames.length > 0
+                            ? beat.assignedUserNames.join(', ')
+                            : beat.userName) || '—'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
                         <span className="block">{beat.territoryId || '—'}</span>
-                        <span className="text-xs text-slate-400">{[beat.city, beat.state].filter(Boolean).join(', ') || '—'}</span>
+                        <span className="block truncate text-xs text-slate-400">{[beat.city, beat.state].filter(Boolean).join(', ') || '—'}</span>
                       </td>
-                      <td className="px-5 py-4 text-slate-700">
+                      <td className="px-4 py-3 text-slate-700">
                         <span className="block">{beat.frequency || '—'}</span>
-                        <span className="text-xs text-slate-400">{Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : '—'}</span>
+                        <span className="block truncate text-xs text-slate-400">{Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : '—'}</span>
                       </td>
-                      <td className="px-5 py-4 text-slate-700">{Array.isArray(beat.outletIds) ? beat.outletIds.length : 0}</td>
-                      <td className="px-5 py-4 text-slate-700">{beat.beatStatus || '—'}</td>
-                      <td className="px-5 py-4 text-right">
+                      <td className="px-4 py-3 text-slate-700">{Array.isArray(beat.outletIds) ? beat.outletIds.length : 0}</td>
+                      <td className="px-4 py-3 text-slate-700">{beat.beatStatus || '—'}</td>
+                      <td className="px-4 py-3 text-right">
                         {isAdmin ? (
                           <div className="inline-flex gap-2">
                             <button type="button" onClick={() => openEditForm(beat)}
@@ -508,16 +529,25 @@ export default function BeatManagementPage() {
                             </button>
                           </div>
                         ) : (
-                          <div className="flex min-w-[250px] items-center justify-end gap-2">
+                          <div className={`flex ${isSalesOfficer ? 'min-w-[330px]' : 'min-w-[250px]'} items-center justify-end gap-1.5`}>
+                            {isSalesOfficer && (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedBeatForView(beat)}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+                                aria-label={`View ${beat.beatId} details and outlets`}
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                                View
+                              </button>
+                            )}
                             <select
-                              value={assignmentSelections[beat.beatId]
-                                ?? teamUsers.find((user) => user.userName?.toLowerCase() === beat.userName?.toLowerCase())?.id
-                                ?? ''}
+                              value={assignmentSelections[beat.beatId] ?? ''}
                               onChange={(event) => setAssignmentSelections((current) => ({
                                 ...current,
                                 [beat.beatId]: event.target.value,
                               }))}
-                              className="max-w-[190px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                              className="max-w-[170px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
                               aria-label={`Select assignee for ${beat.beatId}`}
                             >
                               <option value="">Select team member</option>

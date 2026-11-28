@@ -24,7 +24,12 @@ function Info({ label, value }) {
   );
 }
 
-export default function BeatOutletsPage({ beat, onBack }) {
+export default function BeatOutletsPage({
+  beat,
+  onBack,
+  backLabel = 'Back to My Beats',
+  showAssignmentInfo = false,
+}) {
   const [outlets, setOutlets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -65,19 +70,38 @@ export default function BeatOutletsPage({ beat, onBack }) {
       <div className="mx-auto max-w-[1400px]">
         <button type="button" onClick={onBack}
           className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-          <ArrowLeft className="h-4 w-4" /> Back to My Beats
+          <ArrowLeft className="h-4 w-4" /> {backLabel}
         </button>
 
         <div className="mb-6 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-white p-5 sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Beat details</p>
-          <h1 className="mt-1 text-2xl font-extrabold text-slate-900">{beat.beatId}</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {[beat.city, beat.state, beat.territoryId].filter(Boolean).join(' · ') || 'Location not set'}
-          </p>
-          <p className="mt-2 text-xs font-semibold text-slate-500">
-            {Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : 'Visit days not set'}
-            {beat.frequency ? ` · ${beat.frequency}` : ''}
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Beat details</p>
+              <h1 className="mt-1 text-2xl font-extrabold text-slate-900">{beat.beatId}</h1>
+              <p className="mt-1 text-sm text-slate-600">
+                {[beat.city, beat.state, beat.territoryId].filter(Boolean).join(' · ') || 'Location not set'}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-slate-500">
+                {Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : 'Visit days not set'}
+                {beat.frequency ? ` · ${beat.frequency}` : ''}
+              </p>
+            </div>
+            <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+              beat.beatStatus === 'ACTIVE'
+                ? 'bg-emerald-100 text-emerald-700'
+                : 'bg-slate-100 text-slate-600'
+            }`}>
+              {beat.beatStatus || 'STATUS N/A'}
+            </span>
+          </div>
+          {showAssignmentInfo && (
+            <p className="mt-4 border-t border-teal-100 pt-3 text-xs font-medium text-slate-600">
+              <span className="font-bold text-slate-700">Assigned to: </span>
+              {(Array.isArray(beat.assignedUserNames) && beat.assignedUserNames.length > 0
+                ? beat.assignedUserNames.join(', ')
+                : beat.userName) || 'No users assigned'}
+            </p>
+          )}
         </div>
 
         <div className="mb-4 flex items-end justify-between gap-3">
