@@ -1,18 +1,21 @@
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Filter, UserPlus, Store, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart } from 'lucide-react';
 
 const navItems = [
-  { id: 'my-beats', name: 'My Beats', icon: MapPinned, roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR'] },
+  { id: 'my-beats', name: 'My Beats', path: '/my-beats', icon: MapPinned, roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR'] },
   {
     id: 'plan-visits',
     name: 'Plan Visits',
+    path: '/plan-visits',
     icon: CalendarDays,
     roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
   },
   {
     id: 'orders',
     name: 'Orders',
+    path: '/orders',
     icon: ShoppingCart,
     roles: [
       'ADMIN',
@@ -24,36 +27,42 @@ const navItems = [
       'SALES_REPRESENTATIVE',
     ],
   },
-  { id: 'beats', name: 'Beats', icon: Route, roles: ['ADMIN', 'SALES_OFFICER', 'SUPERVISOR'] },
+  { id: 'beats', name: 'Beats', path: '/beats', icon: Route, roles: ['ADMIN', 'SALES_OFFICER', 'SUPERVISOR'] },
   {
     id: 'outlets',
     name: 'Outlets',
+    path: '/outlets',
     icon: MapPin,
     roles: ['ADMIN', 'PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
   },
-  { id: 'territories', name: 'Territories', icon: Map, adminOnly: true },
-  { id: 'visitor-attendance', name: 'Visitor Attendance', icon: ClipboardList, adminOnly: true },
-  { id: 'register-user', name: 'Register User', icon: UserPlus, adminOnly: true },
-  { id: 'products', name: 'Products', icon: Filter },
+  { id: 'territories', name: 'Territories', path: '/territories', icon: Map, adminOnly: true },
+  { id: 'visitor-attendance', name: 'Visitor Attendance', path: '/visitor-attendance', icon: ClipboardList, adminOnly: true },
+  { id: 'register-user', name: 'Register User', path: '/register-user', icon: UserPlus, adminOnly: true },
+  { id: 'products', name: 'Products', path: '/products', icon: Filter },
   {
     id: 'promoters',
     name: 'Promoters',
+    path: '/promoters',
     icon: UserPlus,
-    children: [{ id: 'get-your-retailers', name: 'Get your Retailers', icon: Store }],
+    children: [{ id: 'get-your-retailers', name: 'Get your Retailers', path: '/promoters/retailers', icon: Store }],
   },
   {
     id: 'retailers',
     name: 'Retailers',
+    path: '/retailers',
     icon: Store,
-    children: [{ id: 'know-your-shops', name: 'Know your shops', icon: Store }],
+    children: [{ id: 'know-your-shops', name: 'Know your shops', path: '/retailers/shops', icon: Store }],
   },
 ];
 
-export default function Sidebar({ activeTab, setActiveTab }) {
+export default function Sidebar({ sidebarOpen, onToggleSidebar }) {
   const { logout, user: authUser } = useAuth();
   const currentUser = authUser?.user || authUser;
   const isAdmin = currentUser?.role === 'ADMIN';
   const isFieldUser = ['PROMOTER', 'SALES_REPRESENTATIVE'].includes(currentUser?.role);
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const visibleNavItems = navItems.filter((item) => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.fieldOnly && !isFieldUser) return false;
@@ -66,20 +75,25 @@ export default function Sidebar({ activeTab, setActiveTab }) {
   const promotersExpanded =
     userToggledPromoters !== null
       ? userToggledPromoters
-      : activeTab === 'Promoters' || activeTab === 'Get your Retailers';
+      : location.pathname === '/promoters' || location.pathname === '/promoters/retailers';
 
   const retailersExpanded =
     userToggledRetailers !== null
       ? userToggledRetailers
-      : activeTab === 'Retailers' || activeTab === 'Know your shops';
+      : location.pathname === '/retailers' || location.pathname === '/retailers/shops';
 
   const handleParentClick = (item) => {
-    setActiveTab && setActiveTab(item.name);
+    navigate(item.path);
     if (item.id === 'promoters') {
       setUserToggledPromoters(!promotersExpanded);
     } else if (item.id === 'retailers') {
       setUserToggledRetailers(!retailersExpanded);
     }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -105,7 +119,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
         <nav className="sidebar-nav-scroll mt-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto p-4">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.name;
+            const isActive = location.pathname === item.path;
             const hasChildren = Boolean(item.children && item.children.length > 0);
             const isExpanded =
               hasChildren &&
@@ -148,12 +162,12 @@ export default function Sidebar({ activeTab, setActiveTab }) {
                   >
                     {item.children.map((child) => {
                       const ChildIcon = child.icon;
-                      const isChildActive = activeTab === child.name;
+                      const isChildActive = location.pathname === child.path;
 
                       return (
                         <button
                           key={child.id}
-                          onClick={() => setActiveTab && setActiveTab(child.name)}
+                          onClick={() => navigate(child.path)}
                           className={`w-full flex items-center gap-2.5 pl-9 pr-4 py-2 rounded-xl text-xs font-semibold transition-all ${
                             isChildActive
                               ? 'bg-[#0D9488]/20 text-[#0D9488] border-l-2 border-[#0D9488]'
@@ -184,7 +198,7 @@ export default function Sidebar({ activeTab, setActiveTab }) {
         </button>
 
         <button
-          onClick={logout}
+          onClick={handleLogout}
           className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4 shrink-0 text-rose-400" />

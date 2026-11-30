@@ -15,7 +15,6 @@ const createForm = () => ({
   imageUrl: '',
   mrp: '',
   sellingPrice: '',
-  taxPercent: '0',
 });
 
 const editForm = (product) => ({
@@ -50,7 +49,6 @@ export default function ProductModal({ onClose, onSubmit, product = null, loadin
     if (!isEdit) {
       const mrp = Number(formData.mrp);
       const sellingPrice = Number(formData.sellingPrice);
-      const taxPercent = Number(formData.taxPercent);
       if (!Number.isFinite(mrp) || mrp <= 0) {
         setErrorMsg('MRP must be greater than zero.');
         return;
@@ -61,10 +59,6 @@ export default function ProductModal({ onClose, onSubmit, product = null, loadin
       }
       if (sellingPrice > mrp) {
         setErrorMsg('Selling price cannot be higher than MRP.');
-        return;
-      }
-      if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) {
-        setErrorMsg('Tax percent must be between 0 and 100.');
         return;
       }
     }
@@ -93,7 +87,6 @@ export default function ProductModal({ onClose, onSubmit, product = null, loadin
           imageUrl: formData.imageUrl,
           mrp: Number(formData.mrp),
           sellingPrice: Number(formData.sellingPrice),
-          taxPercent: Number(formData.taxPercent),
         };
 
     try {
@@ -203,7 +196,7 @@ export default function ProductModal({ onClose, onSubmit, product = null, loadin
           ) : (
             <section>
               <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Pricing</h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   MRP *
                   <input name="mrp" type="number" required min="0.01" step="0.01" value={formData.mrp} onChange={handleChange}
@@ -214,13 +207,8 @@ export default function ProductModal({ onClose, onSubmit, product = null, loadin
                   <input name="sellingPrice" type="number" required min="0.01" step="0.01" value={formData.sellingPrice} onChange={handleChange}
                     placeholder="0.00" className={inputClass} />
                 </label>
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  Tax Percent *
-                  <input name="taxPercent" type="number" required min="0" max="100" step="0.01" value={formData.taxPercent} onChange={handleChange}
-                    placeholder="e.g. 18" className={inputClass} />
-                </label>
               </div>
-              <p className="mt-2 text-[11px] text-slate-500">Selling price is before tax and must not exceed MRP. New products start as Active.</p>
+              <p className="mt-2 text-[11px] text-slate-500">Selling price must not exceed MRP. New products start as Active.</p>
             </section>
           )}
 

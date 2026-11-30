@@ -11,7 +11,6 @@ const details = [
   ['HSN Code', (product) => product.hsnCode],
   ['MRP', (product) => product.mrp != null ? `₹${product.mrp}` : null],
   ['Selling Price', (product) => product.sellingPrice != null ? `₹${product.sellingPrice}` : null],
-  ['Tax', (product) => product.taxPercent != null ? `${product.taxPercent}%` : null],
   ['Status', (product) => product.status],
   ['Status Reason', (product) => product.statusReason],
   ['Image URL', (product) => product.imageUrl],

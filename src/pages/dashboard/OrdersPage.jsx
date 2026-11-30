@@ -12,7 +12,9 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { outletService } from '../../services/outletService';
+import { useAuth } from '../../context/AuthContext';
+import { beatService } from '../../services/beatService';
+import { getBeatOutletDetails } from '../../services/outletService';
 import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { visitService } from '../../services/visitService';
@@ -77,7 +79,9 @@ const makeClientOrderId = () => (
 
 const fieldClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-50';
 
-export default function OrdersPage({ currentUser }) {
+export default function OrdersPage() {
+  const { user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
   const canCreateOrders = orderTakerRoles.includes(currentUser?.role);
   const canViewOrders = orderViewerRoles.includes(currentUser?.role);
   const teamOnlyViewer = teamOnlyViewerRoles.includes(currentUser?.role);
@@ -163,9 +167,9 @@ export default function OrdersPage({ currentUser }) {
     }
 
     const today = getTodayInIndia();
-    const [productResult, outletResult, visitResult] = await Promise.allSettled([
+    const [productResult, beatResult, visitResult] = await Promise.allSettled([
       productService.getAllProducts(),
-      outletService.getVisibleOutlets(),
+      beatService.getMyBeats(),
       visitService.getVisitsForDate(today),
     ]);
 
@@ -181,16 +185,58 @@ export default function OrdersPage({ currentUser }) {
       );
     }
 
-    if (outletResult.status === 'fulfilled' && Array.isArray(outletResult.value)) {
-      setOutlets(outletResult.value.filter((outlet) => (
-        outlet.status === 'ACTIVE' && outlet.id
-      )));
+    if (beatResult.status === 'fulfilled' && Array.isArray(beatResult.value)) {
+      const assignedBeats = beatResult.value.filter((beat) => beat && beat.beatStatus !== 'INACTIVE');
+      if (assignedBeats.length === 0) {
+        setOutlets([]);
+        setSelectedOutletId('');
+      } else {
+        const beatOutletResults = await Promise.allSettled(
+          assignedBeats.map(async (beat) => ({
+            beat,
+            details: await getBeatOutletDetails(beat),
+          })),
+        );
+        const outletsById = new Map();
+        let failedBeatLookups = 0;
+
+        beatOutletResults.forEach((result) => {
+          if (result.status !== 'fulfilled') {
+            failedBeatLookups += 1;
+            return;
+          }
+          const { beat, details } = result.value;
+          details.outlets.forEach((outlet) => {
+            if (outlet?.status !== 'ACTIVE' || !outlet.id) return;
+            if (!outletsById.has(outlet.id)) {
+              outletsById.set(outlet.id, {
+                ...outlet,
+                city: outlet.city || outlet.address?.city || '',
+                beatId: outlet.beatId || beat.beatId,
+              });
+            }
+          });
+        });
+
+        const assignedOutlets = [...outletsById.values()].sort((a, b) => (
+          (a.name || '').localeCompare(b.name || '')
+        ));
+        setOutlets(assignedOutlets);
+        setSelectedOutletId((currentId) => (
+          assignedOutlets.some((outlet) => outlet.id === currentId) ? currentId : ''
+        ));
+
+        if (failedBeatLookups > 0 && assignedOutlets.length === 0) {
+          resourceErrors.push('Outlets: unable to load outlets for your assigned beats');
+        }
+      }
     } else {
       setOutlets([]);
+      setSelectedOutletId('');
       resourceErrors.push(
-        outletResult.status === 'rejected'
-          ? `Outlets: ${outletResult.reason.message || 'unable to load'}`
-          : 'Outlets: backend returned an unexpected response',
+        beatResult.status === 'rejected'
+          ? `Assigned beats: ${beatResult.reason.message || 'unable to load'}`
+          : 'Assigned beats: backend returned an unexpected response',
       );
     }
 
@@ -566,7 +612,7 @@ export default function OrdersPage({ currentUser }) {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-extrabold text-slate-900">Create an order</h2>
-                <p className="mt-1 text-xs text-slate-500">Prices, discounts, taxes and totals are calculated by the backend.</p>
+                <p className="mt-1 text-xs text-slate-500">Prices, discounts and totals are calculated by the backend.</p>
               </div>
               <button type="button" onClick={resetForm} className="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100">
                 Close
@@ -596,10 +642,16 @@ export default function OrdersPage({ currentUser }) {
                   setPricePreview(null);
                   setPreviewSignature('');
                 }} className={`${fieldClass} mt-1.5`}>
-                <option value="">{loading ? 'Loading active outlets...' : 'Select an outlet'}</option>
+                <option value="">
+                  {loading
+                    ? 'Loading outlets from your assigned beats...'
+                    : outlets.length === 0
+                      ? 'No active outlets found in your assigned beats'
+                      : 'Select an outlet from your assigned beats'}
+                </option>
                 {outlets.map((outlet) => (
                   <option key={outlet.id} value={outlet.id}>
-                    {[outlet.name, outlet.outletCode, outlet.city].filter(Boolean).join(' · ')}
+                    {[outlet.name, outlet.outletCode, outlet.city, outlet.beatId].filter(Boolean).join(' · ')}
                   </option>
                 ))}
               </select>
@@ -701,7 +753,6 @@ export default function OrdersPage({ currentUser }) {
                         <th className="px-3 py-2 text-right">Qty</th>
                         <th className="px-3 py-2 text-right">Selling price</th>
                         <th className="px-3 py-2 text-right">Discount</th>
-                        <th className="px-3 py-2 text-right">Tax</th>
                         <th className="py-2 pl-3 text-right">Line total</th>
                       </tr>
                     </thead>
@@ -712,18 +763,16 @@ export default function OrdersPage({ currentUser }) {
                           <td className="px-3 py-2 text-right text-slate-600">{item.quantity}</td>
                           <td className="px-3 py-2 text-right text-slate-600">{formatCurrency(item.sellingPrice)}</td>
                           <td className="px-3 py-2 text-right text-slate-600">{formatCurrency(item.discount)}</td>
-                          <td className="px-3 py-2 text-right text-slate-600">{formatCurrency(item.taxAmount)}</td>
                           <td className="py-2 pl-3 text-right font-bold text-slate-800">{formatCurrency(item.totalAmount)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <div className="grid gap-2 text-xs text-slate-600 sm:grid-cols-2">
+                <div className="grid gap-2 text-xs text-slate-600 sm:grid-cols-3">
                   <p>Subtotal <strong className="float-right text-slate-800">{formatCurrency(pricePreview.subtotal)}</strong></p>
                   <p>Discount <strong className="float-right text-slate-800">{formatCurrency(pricePreview.totalDiscount)}</strong></p>
                   <p>Scheme discount <strong className="float-right text-slate-800">{formatCurrency(pricePreview.totalSchemeDiscount)}</strong></p>
-                  <p>Tax <strong className="float-right text-slate-800">{formatCurrency(pricePreview.totalTax)}</strong></p>
                 </div>
                 <p className="mt-3 border-t border-teal-100 pt-3 text-base font-extrabold text-slate-900">
                   Grand total <span className="float-right text-[#0D9488]">{formatCurrency(pricePreview.grandTotal)}</span>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Mail, UserPlus } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { employeeService } from '../../services/employeeService';
 
 const roles = [
@@ -32,7 +33,9 @@ const emptyForm = {
   territoryIds: '',
 };
 
-export default function AdminUserRegistrationPage({ currentUser, onSubmit }) {
+export default function AdminUserRegistrationPage() {
+  const { user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
   const [form, setForm] = useState(emptyForm);
   const [managers, setManagers] = useState([]);
   const [loadingManagers, setLoadingManagers] = useState(true);
@@ -82,7 +85,7 @@ export default function AdminUserRegistrationPage({ currentUser, onSubmit }) {
     setSubmitting(true);
 
     try {
-      const created = await onSubmit({
+      const created = await employeeService.createEmployee({
         userName: form.userName.trim(),
         fullName: form.fullName.trim(),
         phoneNumber: form.phoneNumber.trim(),

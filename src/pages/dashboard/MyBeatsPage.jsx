@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, MapPin, RefreshCw, Store } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
 import BeatOutletsPage from './BeatOutletsPage';
 
 const beatRecipientRoles = ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR'];
 
-export default function MyBeatsPage({ currentUser }) {
+export default function MyBeatsPage() {
+  const { user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
   const [beats, setBeats] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

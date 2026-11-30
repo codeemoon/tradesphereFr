@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Eye, MapPinned, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
+import { outletService } from '../../services/outletService';
 import { indianStates } from '../../constants/indianStates';
 import BeatOutletsPage from './BeatOutletsPage';
 
@@ -45,6 +46,9 @@ export default function BeatManagementPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingOutlets, setLoadingOutlets] = useState(false);
+  const [outletStatesById, setOutletStatesById] = useState({});
+  const [resolvingOutletStates, setResolvingOutletStates] = useState(false);
+  const outletStateCacheRef = useRef({});
   const [saving, setSaving] = useState(false);
   const [assigningBeatId, setAssigningBeatId] = useState('');
   const [pageError, setPageError] = useState('');
@@ -113,6 +117,64 @@ export default function BeatManagementPage() {
     }
   }, [formOpen, form.territoryId, loadOutlets]);
 
+  useEffect(() => {
+    const selectedState = form.state.trim();
+    if (!formOpen || !selectedState || outlets.length === 0) return undefined;
+
+    const missingOutlets = outlets.filter((outlet) => {
+      if (!outlet?.id) return false;
+      if (outlet.state || outlet.address?.state) return false;
+      return !Object.prototype.hasOwnProperty.call(outletStateCacheRef.current, outlet.id);
+    });
+
+    if (missingOutlets.length === 0) return undefined;
+
+    let active = true;
+    const resolveOutletStates = async () => {
+      await Promise.resolve();
+      if (!active) return;
+      setResolvingOutletStates(true);
+      try {
+        const chunkSize = 8;
+        for (let index = 0; index < missingOutlets.length; index += chunkSize) {
+          if (!active) return;
+          const chunk = missingOutlets.slice(index, index + chunkSize);
+          const results = await Promise.allSettled(
+            chunk.map(async (outlet) => {
+              const detail = await outletService.getOutletById(outlet.id);
+              return [outlet.id, detail?.address?.state || ''];
+            }),
+          );
+
+          if (!active) return;
+          const batchUpdates = {};
+          results.forEach((result) => {
+            if (result.status === 'fulfilled') {
+              const [id, stateValue] = result.value;
+              outletStateCacheRef.current[id] = stateValue;
+              batchUpdates[id] = stateValue;
+            }
+          });
+
+          if (Object.keys(batchUpdates).length > 0) {
+            setOutletStatesById((prev) => ({ ...prev, ...batchUpdates }));
+          }
+        }
+      } finally {
+        if (active) {
+          setResolvingOutletStates(false);
+        }
+      }
+    };
+
+    void resolveOutletStates();
+
+    return () => {
+      active = false;
+      setResolvingOutletStates(false);
+    };
+  }, [formOpen, form.state, outlets]);
+
   const filteredBeats = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return beats;
@@ -125,13 +187,41 @@ export default function BeatManagementPage() {
   const territoryStates = Array.isArray(selectedTerritory?.state) && selectedTerritory.state.length > 0
     ? selectedTerritory.state
     : indianStates;
+  const getOutletState = useCallback(
+    (outlet) => (outlet.state || outlet.address?.state || outletStatesById[outlet.id] || '').trim(),
+    [outletStatesById],
+  );
+  const hasOutletState = useMemo(
+    () => outlets.some((outlet) => Boolean(outlet.state || outlet.address?.state)),
+    [outlets],
+  );
+  const hasAnyResolvedState = useMemo(
+    () => outlets.some((outlet) => Boolean(getOutletState(outlet))),
+    [outlets, getOutletState],
+  );
   const filteredOutlets = useMemo(() => {
     const query = outletSearch.trim().toLowerCase();
-    if (!query) return outlets;
-    return outlets.filter((outlet) =>
-      [outlet.id, outlet.outletCode, outlet.name]
-        .some((value) => value?.toLowerCase().includes(query)));
-  }, [outlets, outletSearch]);
+    const stateQuery = form.state.trim().toLowerCase();
+    const cityQuery = form.city.trim().toLowerCase();
+
+    return outlets.filter((outlet) => {
+      const outletState = getOutletState(outlet).toLowerCase();
+      const outletCity = (outlet.city || outlet.address?.city || '').trim().toLowerCase();
+
+      if (stateQuery) {
+        const isStateResolved = Boolean(outlet.state || outlet.address?.state)
+          || Object.prototype.hasOwnProperty.call(outletStatesById, outlet.id);
+        if (outletState && outletState !== stateQuery) return false;
+        if (!outletState && (hasOutletState || (isStateResolved && hasAnyResolvedState))) return false;
+      }
+      if (cityQuery && !outletCity.includes(cityQuery)) {
+        return false;
+      }
+      if (!query) return true;
+      return [outlet.outletCode, outlet.name, outlet.city, outletState]
+        .some((value) => value?.toLowerCase().includes(query));
+    });
+  }, [outlets, outletSearch, form.state, form.city, hasOutletState, hasAnyResolvedState, outletStatesById, getOutletState]);
 
   const updateForm = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -404,9 +494,9 @@ export default function BeatManagementPage() {
             </fieldset>
 
             <fieldset className="mt-5">
-              <legend className="mb-2 text-xs font-bold text-slate-700">Add outlets by Outlet ID</legend>
+              <legend className="mb-2 text-xs font-bold text-slate-700">Add outlets</legend>
               <p className="mb-3 text-xs text-slate-500">
-                Select a territory first. The selected Outlet IDs are sent in the backend `outletIds` field.
+                Select a territory first, then choose the outlets for this beat.
                 {form.outletIds.length > 0 ? ` ${form.outletIds.length} selected.` : ''}
               </p>
               {!form.territoryId ? (
@@ -420,23 +510,32 @@ export default function BeatManagementPage() {
               ) : (
                 <>
                   <input value={outletSearch} onChange={(event) => setOutletSearch(event.target.value)}
-                    placeholder="Search outlet name, code or ID" className={`${inputClass} mb-3 sm:max-w-sm`} />
+                    placeholder="Search outlet name, code, city or state" className={`${inputClass} mb-3 sm:max-w-sm`} />
+                  {resolvingOutletStates && (
+                    <p className="mb-2 text-xs text-slate-500">Filtering outlets by state...</p>
+                  )}
                   {filteredOutlets.length === 0 ? (
-                    <p className="text-xs text-slate-500">No outlets match that search.</p>
+                    <p className="text-xs text-slate-500">No outlets match the selected filters.</p>
                   ) : (
                     <div className="grid max-h-52 gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {filteredOutlets.map((outlet) => (
-                        <label key={outlet.id} className="flex items-start gap-2 rounded-lg p-2 text-xs hover:bg-slate-50">
-                          <input type="checkbox"
-                            checked={form.outletIds.includes(outlet.id) || form.outletIds.includes(outlet.outletCode)}
-                            onChange={() => toggleOutlet(outlet)} />
-                          <span className="min-w-0">
-                            <span className="block truncate font-semibold text-slate-800">{outlet.name || 'Unnamed outlet'}</span>
-                            <span className="block break-all text-slate-500">Outlet ID: {outlet.id}</span>
-                            {outlet.outletCode && <span className="block text-slate-400">Code: {outlet.outletCode}</span>}
-                          </span>
-                        </label>
-                      ))}
+                      {filteredOutlets.map((outlet) => {
+                        const outletState = getOutletState(outlet);
+                        return (
+                          <label key={outlet.id} className="flex items-start gap-2 rounded-lg p-2 text-xs hover:bg-slate-50">
+                            <input type="checkbox"
+                              checked={form.outletIds.includes(outlet.id) || form.outletIds.includes(outlet.outletCode)}
+                              onChange={() => toggleOutlet(outlet)} />
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold text-slate-800">{outlet.name || 'Unnamed outlet'}</span>
+                              {(outlet.outletCode || outlet.city || outletState) && (
+                                <span className="block text-slate-500">
+                                  {[outlet.outletCode ? `Code: ${outlet.outletCode}` : null, outlet.city, outletState].filter(Boolean).join(' · ')}
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                        );
+                      })}
                     </div>
                   )}
                 </>

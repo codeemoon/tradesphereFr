@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -11,6 +12,7 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
 
 const formatLabel = (value) => value
@@ -55,7 +57,10 @@ function Section({ title, icon: Icon, children }) {
   );
 }
 
-export default function ProfilePage({ currentUser, onBack }) {
+export default function ProfilePage() {
+  const { user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(currentUser);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -90,7 +95,7 @@ export default function ProfilePage({ currentUser, onBack }) {
     <main className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">
       <div className="mx-auto max-w-[1100px]">
         <div className="mb-5 flex items-center justify-between gap-3">
-          <button type="button" onClick={onBack}
+          <button type="button" onClick={() => navigate(-1)}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
             <ArrowLeft className="h-4 w-4" /> Back
           </button>

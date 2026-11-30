@@ -1,11 +1,14 @@
 import { useAuth } from '../../context/AuthContext';
+import { useLocation } from 'react-router-dom';
 import { Bell, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
+import { getTabNameFromPath } from '../../routeConfig';
 
-export default function Header({ activePage = 'Dashboard', sidebarOpen, onToggleSidebar, onOpenProfile }) {
+export default function Header({ activePage, sidebarOpen, onToggleSidebar, onOpenProfile }) {
   const { user } = useAuth();
   const profile = user?.user || user;
+  const location = useLocation();
 
-  // Extract display name or fallback
+  const displayedPage = activePage || getTabNameFromPath(location.pathname);
   const displayName = profile?.fullName || profile?.employeeName || profile?.userName || profile?.email?.split('@')[0] || 'TradeSphere User';
   const roleName = profile?.role || 'User';
 
@@ -26,7 +29,7 @@ export default function Header({ activePage = 'Dashboard', sidebarOpen, onToggle
             )}
           </button>
         )}
-        <div className="text-sm font-semibold text-slate-700">{activePage}</div>
+        <div className="text-sm font-semibold text-slate-700">{displayedPage}</div>
       </div>
 
       {/* Right User & Tools Section */}

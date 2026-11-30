@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Store,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
 import { getBeatOutletDetails } from '../../services/outletService';
 import { visitService } from '../../services/visitService';
@@ -95,7 +96,9 @@ const getCurrentLocation = () => new Promise((resolve, reject) => {
   );
 });
 
-export default function VisitPlanningPage({ currentUser }) {
+export default function VisitPlanningPage() {
+  const { user: authUser } = useAuth();
+  const currentUser = authUser?.user || authUser;
   const userRole = currentUser?.role;
   const currentUserName = currentUser?.userName;
   const plannedDateStorageKey = `visitPlanningDate:${currentUser?.id || currentUser?.userId || currentUserName || 'field-user'}`;
@@ -644,9 +647,11 @@ export default function VisitPlanningPage({ currentUser }) {
                           className="mt-1 h-4 w-4 shrink-0 accent-[#0D9488]" />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-bold text-slate-900">{outlet.name || 'Unnamed outlet'}</span>
-                          <span className="mt-0.5 block text-[11px] font-semibold text-slate-400">
-                            {outlet.outletCode || outlet.id}
-                          </span>
+                          {outlet.outletCode && (
+                            <span className="mt-0.5 block text-[11px] font-semibold text-slate-400">
+                              {outlet.outletCode}
+                            </span>
+                          )}
                           <span className="mt-2 block text-xs leading-5 text-slate-500">
                             {getOutletAddress(outlet.address) || 'Address not available'}
                           </span>
