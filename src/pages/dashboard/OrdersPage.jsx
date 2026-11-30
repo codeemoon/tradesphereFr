@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ChevronRight,
@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
-import { getBeatOutletDetails } from '../../services/outletService';
+import { getBeatOutletDetails, outletService } from '../../services/outletService';
 import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { visitService } from '../../services/visitService';
@@ -71,6 +71,8 @@ const formatDate = (date) => {
 };
 
 const displayStatus = (status) => (status || 'UNKNOWN').replaceAll('_', ' ');
+
+const isMongoObjectId = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value.trim());
 
 const makeClientOrderId = () => (
   globalThis.crypto?.randomUUID?.()
@@ -129,6 +131,8 @@ export default function OrdersPage() {
   const [saveAsDraft, setSaveAsDraft] = useState(false);
   const [pricePreview, setPricePreview] = useState(null);
   const [previewSignature, setPreviewSignature] = useState('');
+  const [outletCodesById, setOutletCodesById] = useState({});
+  const outletCodeCacheRef = useRef({});
 
   const basketItems = useMemo(
     () => Object.entries(quantities)
@@ -156,6 +160,21 @@ export default function OrdersPage() {
     [basketItems, selectedOutletId],
   );
   const previewIsCurrent = Boolean(pricePreview && previewSignature === orderSignature);
+  const loadedOutletCodeMap = useMemo(() => {
+    const map = {};
+    outlets.forEach((outlet) => {
+      if (outlet?.id && outlet?.outletCode) {
+        map[outlet.id] = outlet.outletCode;
+      }
+    });
+    return map;
+  }, [outlets]);
+  const resolveOrderOutletCode = (order) => {
+    const ref = order?.outletCode;
+    if (!ref) return '';
+    if (!isMongoObjectId(ref)) return ref;
+    return loadedOutletCodeMap[ref] || outletCodesById[ref] || '';
+  };
 
   const loadResources = useCallback(async () => {
     setLoading(true);
@@ -364,6 +383,55 @@ export default function OrdersPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadTeamMembers();
   }, [loadTeamMembers]);
+
+  useEffect(() => {
+    const missingOutletIds = [...new Set(
+      orders
+        .map((order) => order?.outletCode)
+        .filter((ref) => (
+          isMongoObjectId(ref)
+          && !loadedOutletCodeMap[ref]
+          && !Object.prototype.hasOwnProperty.call(outletCodeCacheRef.current, ref)
+        )),
+    )];
+
+    if (missingOutletIds.length === 0) return undefined;
+
+    let active = true;
+    const resolveOutletCodes = async () => {
+      const chunkSize = 6;
+      for (let index = 0; index < missingOutletIds.length; index += chunkSize) {
+        if (!active) return;
+        const chunk = missingOutletIds.slice(index, index + chunkSize);
+        const results = await Promise.allSettled(
+          chunk.map(async (id) => {
+            const detail = await outletService.getOutletById(id);
+            return [id, detail?.outletCode || ''];
+          }),
+        );
+
+        if (!active) return;
+        const batchUpdates = {};
+        results.forEach((result) => {
+          if (result.status === 'fulfilled') {
+            const [id, code] = result.value;
+            outletCodeCacheRef.current[id] = code;
+            batchUpdates[id] = code;
+          }
+        });
+
+        if (Object.keys(batchUpdates).length > 0) {
+          setOutletCodesById((prev) => ({ ...prev, ...batchUpdates }));
+        }
+      }
+    };
+
+    void resolveOutletCodes();
+
+    return () => {
+      active = false;
+    };
+  }, [orders, loadedOutletCodeMap]);
 
   const resetForm = () => {
     setShowOrderForm(false);
@@ -1030,7 +1098,7 @@ export default function OrdersPage() {
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-700">{order.outletName || '—'}</p>
-                        <p className="text-xs text-slate-400">{order.outletCode || ''}</p>
+                        <p className="text-xs text-slate-400">{resolveOrderOutletCode(order)}</p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDate(order.orderDate)}</td>
                       <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{formatCurrency(order.grandTotal)}</td>
