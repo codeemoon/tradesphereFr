@@ -68,18 +68,18 @@ export default function KnowYourShopsPage() {
     'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 placeholder:text-slate-400';
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin max-w-[1400px] w-full mx-auto">
 
       {/* ── Breadcrumb ── */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
+      <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1 sm:mb-2">
         <span>Retailers</span>
         <ChevronRight className="w-3 h-3" />
         <span className="text-slate-700">Know Your Shops</span>
       </div>
 
       {/* ── Title ── */}
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+      <div className="mb-5 sm:mb-8">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
           Know Your Shops
         </h1>
         <p className="text-xs sm:text-sm font-medium text-slate-500 mt-1">
@@ -88,7 +88,7 @@ export default function KnowYourShopsPage() {
       </div>
 
       {/* ── Search Bar ── */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm mb-8">
+      <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm mb-5 sm:mb-8">
         <label className="block text-xs font-bold text-slate-700 mb-2">
           Enter Retailer ID
         </label>
@@ -133,7 +133,7 @@ export default function KnowYourShopsPage() {
       {!loading && retailer && (
         <>
           {/* ── Retailer Info Card ── */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm mb-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm mb-4 sm:mb-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0D9488]/10 text-[#0D9488]">
                 <ShoppingBag className="h-5 w-5" />
@@ -181,10 +181,10 @@ export default function KnowYourShopsPage() {
           )}
 
           {outlets.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-4">
               {outlets.map((outlet, idx) => (
                 <div key={outlet.outletId || idx}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow">
+                  className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
                   {/* Shop header */}
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="flex items-center gap-3">

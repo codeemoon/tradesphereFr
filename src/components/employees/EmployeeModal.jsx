@@ -110,10 +110,10 @@ export default function EmployeeModal({
   const statusOptions = ['ACTIVE', 'INACTIVE', 'BLOCKED'];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in">
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div className="px-4 py-3 sm:px-6 sm:py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#0D9488]/10 text-[#0D9488] flex items-center justify-center font-bold">
               {isEdit ? <Save className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
@@ -139,7 +139,7 @@ export default function EmployeeModal({
         </div>
 
         {/* Modal Body Form */}
-        <form onSubmit={handleSubmitForm} className="p-6 overflow-y-auto space-y-4 text-xs">
+        <form onSubmit={handleSubmitForm} className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs scrollbar-thin">
           {errorMsg && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />

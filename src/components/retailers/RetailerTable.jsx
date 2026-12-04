@@ -64,16 +64,16 @@ export default function RetailerTable({ retailers = [], onView, onEdit, onDelete
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto scrollbar-thin">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              <th className="px-6 py-3.5">Retailer</th>
-              <th className="px-6 py-3.5">Contact</th>
-              <th className="px-6 py-3.5">Location</th>
-              <th className="px-6 py-3.5">Type</th>
-              <th className="px-6 py-3.5">Status</th>
-              <th className="px-6 py-3.5 text-right">Actions</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5">Retailer</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5">Contact</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5 hidden md:table-cell">Location</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5 hidden lg:table-cell">Type</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5">Status</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs sm:text-sm font-medium">
@@ -83,45 +83,45 @@ export default function RetailerTable({ retailers = [], onView, onEdit, onDelete
 
               return (
                 <tr key={retailer.id || retailer.retailerId} className="transition-colors hover:bg-slate-50/80">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-slate-700 text-xs font-bold text-white shadow-xs">
+                  <td className="px-3 py-2.5 sm:px-6 sm:py-4">
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-slate-700 text-[10px] sm:text-xs font-bold text-white shadow-xs shrink-0">
                         {getInitials(displayName)}
                       </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-800">{displayName}</h4>
-                        <div className="mt-0.5 text-[11px] font-semibold text-slate-400">
+                      <div className="min-w-0">
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-800 truncate">{displayName}</h4>
+                        <div className="mt-0.5 text-[10px] sm:text-[11px] font-semibold text-slate-400 truncate">
                           {retailer.retailerId || 'N/A'} {retailer.ownerName ? `\u00b7 ${retailer.ownerName}` : ''}
                         </div>
                       </div>
                     </div>
                   </td>
 
-                  <td className="px-6 py-4 text-slate-600">
+                  <td className="px-3 py-2.5 sm:px-6 sm:py-4 text-slate-600">
                     <div className="flex items-center gap-1.5 font-medium">
-                      <Phone className="h-3.5 w-3.5 text-slate-400" />
-                      <span>{retailer.phoneNumber || 'N/A'}</span>
+                      <Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate">{retailer.phoneNumber || 'N/A'}</span>
                     </div>
                     {retailer.email && (
-                      <div className="mt-1 flex items-center gap-1.5 font-medium">
-                        <Mail className="h-3.5 w-3.5 text-slate-400" />
-                        <span>{retailer.email}</span>
+                      <div className="mt-1 flex items-center gap-1.5 font-medium hidden sm:flex">
+                        <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span className="truncate">{retailer.email}</span>
                       </div>
                     )}
                   </td>
 
-                  <td className="px-6 py-4 text-slate-600">
+                  <td className="px-3 py-2.5 sm:px-6 sm:py-4 text-slate-600 hidden md:table-cell">
                     <div className="flex items-center gap-1.5 font-medium">
-                      <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                      <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       <span className="truncate max-w-[200px]" title={locationStr}>{locationStr}</span>
                     </div>
                   </td>
 
-                <td className="px-6 py-4">{getTypeBadge(retailer.retailerType)}</td>
+                <td className="px-3 py-2.5 sm:px-6 sm:py-4 hidden lg:table-cell">{getTypeBadge(retailer.retailerType)}</td>
 
-                <td className="px-6 py-4">{getStatusBadge(retailer.retailerStatus)}</td>
+                <td className="px-3 py-2.5 sm:px-6 sm:py-4">{getStatusBadge(retailer.retailerStatus)}</td>
 
-                <td className="px-6 py-4 text-right">
+                <td className="px-3 py-2.5 sm:px-6 sm:py-4 text-right">
                   <div className="inline-flex items-center justify-end gap-1.5">
                     <button
                       type="button"

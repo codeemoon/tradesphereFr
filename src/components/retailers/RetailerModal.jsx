@@ -421,8 +421,8 @@ export default function RetailerModal({ isOpen, onClose, onSubmit, retailer = nu
 
   /* ──────────────────────── Render ──────────────────────── */
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-sm">
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4 backdrop-blur-sm">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl sm:rounded-3xl border border-slate-200 bg-white shadow-2xl">
 
         {/* ── Header ── */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 sm:py-4">
@@ -461,7 +461,7 @@ export default function RetailerModal({ isOpen, onClose, onSubmit, retailer = nu
         </div>
 
         {/* ── Body ── */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 scrollbar-thin">
           {errorMsg && (
             <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-700">
               <AlertCircle className="h-4 w-4 shrink-0" />

@@ -56,10 +56,10 @@ export default function PromoterRetailersModal({ isOpen, onClose, promoter }) {
   if (!isOpen || !promoter) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-3xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4 backdrop-blur-sm">
+      <div className="w-full max-w-3xl overflow-hidden rounded-t-2xl sm:rounded-3xl border border-slate-200 bg-white shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[85vh]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-100 text-[#0D9488]">
               <Store className="h-5 w-5" />
@@ -83,7 +83,7 @@ export default function PromoterRetailersModal({ isOpen, onClose, promoter }) {
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 scrollbar-thin">
           {errorMsg && (
             <div className="mb-4 flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
               <div className="flex items-center gap-2">
@@ -116,47 +116,49 @@ export default function PromoterRetailersModal({ isOpen, onClose, promoter }) {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+              <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-3">Retailer / Shop</th>
-                    <th className="px-4 py-3">Owner</th>
-                    <th className="px-4 py-3">Contact</th>
-                    <th className="px-4 py-3">Location</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th className="px-3 py-2.5 sm:px-4 sm:py-3">Retailer / Shop</th>
+                    <th className="px-3 py-2.5 sm:px-4 sm:py-3 hidden sm:table-cell">Owner</th>
+                    <th className="px-3 py-2.5 sm:px-4 sm:py-3">Contact</th>
+                    <th className="px-3 py-2.5 sm:px-4 sm:py-3 hidden md:table-cell">Location</th>
+                    <th className="px-3 py-2.5 sm:px-4 sm:py-3">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {retailers.map((r, idx) => (
                     <tr key={r.retailerId || idx} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5 sm:px-4 sm:py-3">
                         <div className="font-bold text-slate-800">{r.shopName || r.retailerId || 'N/A'}</div>
                         <div className="text-[10px] text-slate-400 font-semibold">{r.retailerId}</div>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">{r.ownerName || 'N/A'}</td>
-                      <td className="px-4 py-3 text-slate-600">
+                      <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-700 hidden sm:table-cell">{r.ownerName || 'N/A'}</td>
+                      <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-600">
                         <div className="flex items-center gap-1">
-                          <Phone className="h-3 w-3 text-slate-400" />
-                          <span>{r.phoneNumber || 'N/A'}</span>
+                          <Phone className="h-3 w-3 text-slate-400 shrink-0" />
+                          <span className="truncate">{r.phoneNumber || 'N/A'}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-slate-600">
+                      <td className="px-3 py-2.5 sm:px-4 sm:py-3 text-slate-600 hidden md:table-cell">
                         <div className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-slate-400" />
-                          <span>{[r.city, r.state].filter(Boolean).join(', ') || 'N/A'}</span>
+                          <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                          <span className="truncate">{[r.city, r.state].filter(Boolean).join(', ') || 'N/A'}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3">{getStatusBadge(r.retailerStatus)}</td>
+                      <td className="px-3 py-2.5 sm:px-4 sm:py-3">{getStatusBadge(r.retailerStatus)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4 bg-slate-50">
+        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 sm:px-6 sm:py-4 bg-slate-50">
           <span className="text-xs text-slate-500 font-medium">
             Total Retailers: <span className="font-bold text-slate-900">{retailers.length}</span>
           </span>

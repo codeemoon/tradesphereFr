@@ -386,23 +386,18 @@ export default function BeatManagementPage() {
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-2 text-xs font-semibold text-slate-400">{isAdmin ? 'Admin' : 'Team management'}</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
               {isAdmin ? 'Beat Management' : 'Assign Beats'}
             </h1>
-            <p className="mt-1 text-sm font-medium text-slate-500">
-              {isAdmin
-                ? 'Create and maintain beats. Team managers assign them separately.'
-                : 'Assign beats to eligible members of your team. Existing assignments stay available for additional team members.'}
-            </p>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={loadPageData} disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+              className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
             </button>
             {isAdmin && !formOpen && (
               <button type="button" onClick={openCreateForm}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0F766E]">
+                className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-[#0D9488] px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-[#0F766E]">
                 <Plus className="h-4 w-4" /> Create Beat
               </button>
             )}
@@ -410,19 +405,16 @@ export default function BeatManagementPage() {
         </div>
 
         {pageError && (
-          <div role="alert" className="mb-5 flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">
+          <div role="alert" className="mb-4 sm:mb-5 flex items-center justify-between gap-3 sm:gap-4 rounded-xl border border-rose-200 bg-rose-50 p-3 sm:p-4 text-xs sm:text-sm font-medium text-rose-700">
             <span>{pageError}</span>
             <button type="button" onClick={loadPageData} className="font-bold underline">Retry</button>
           </div>
         )}
 
         {formOpen && isAdmin && (
-          <form onSubmit={handleSubmit} className="mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <form onSubmit={handleSubmit} className="mb-5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4 lg:p-5">
             <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">{editingBeatId ? 'Update Beat' : 'Create Beat'}</h2>
-                <p className="mt-1 text-xs text-slate-500">Set up the beat, schedule and outlets. Assignment is managed separately.</p>
-              </div>
+              <h2 className="text-lg font-bold text-slate-900">{editingBeatId ? 'Update Beat' : 'Create Beat'}</h2>
               <button type="button" onClick={closeForm} aria-label="Close form" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
@@ -480,9 +472,9 @@ export default function BeatManagementPage() {
 
             <fieldset className="mt-5">
               <legend className="mb-2 text-xs font-bold text-slate-700">Visit days</legend>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {beatDays.map((day) => (
-                  <label key={day} className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  <label key={day} className={`cursor-pointer rounded-lg border px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-semibold transition ${
                     form.beatDays.includes(day) ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}>
                     <input type="checkbox" className="sr-only" checked={form.beatDays.includes(day)}
@@ -494,11 +486,9 @@ export default function BeatManagementPage() {
             </fieldset>
 
             <fieldset className="mt-5">
-              <legend className="mb-2 text-xs font-bold text-slate-700">Add outlets</legend>
-              <p className="mb-3 text-xs text-slate-500">
-                Select a territory first, then choose the outlets for this beat.
-                {form.outletIds.length > 0 ? ` ${form.outletIds.length} selected.` : ''}
-              </p>
+              <legend className="mb-2 text-xs font-bold text-slate-700">
+                Add outlets{form.outletIds.length > 0 ? ` (${form.outletIds.length} selected)` : ''}
+              </legend>
               {!form.territoryId ? (
                 <p className="text-xs text-slate-500">Select a territory to load its active outlets.</p>
               ) : loadingOutlets ? (
@@ -517,7 +507,7 @@ export default function BeatManagementPage() {
                   {filteredOutlets.length === 0 ? (
                     <p className="text-xs text-slate-500">No outlets match the selected filters.</p>
                   ) : (
-                    <div className="grid max-h-52 gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid max-h-52 gap-2 overflow-y-auto scrollbar-thin rounded-xl border border-slate-200 p-2 sm:p-3 sm:grid-cols-2 lg:grid-cols-3">
                       {filteredOutlets.map((outlet) => {
                         const outletState = getOutletState(outlet);
                         return (
@@ -556,7 +546,7 @@ export default function BeatManagementPage() {
 
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">All Beats</h2>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">All Beats</h2>
             <p className="text-xs text-slate-500">
               {beats.length} {isAdmin ? 'total' : 'available or assigned to your team'}
             </p>
@@ -579,24 +569,24 @@ export default function BeatManagementPage() {
           </div>
         ) : (
           <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="overflow-x-auto">
-              <table className={`w-full ${isAdmin ? 'min-w-[915px]' : isSalesOfficer ? 'min-w-[1175px]' : 'min-w-[1085px]'} table-fixed text-left text-sm`}>
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+            <div className="overflow-x-auto scrollbar-thin">
+              <table className={`w-full ${isAdmin ? 'min-w-[915px]' : isSalesOfficer ? 'min-w-[1175px]' : 'min-w-[1085px]'} table-fixed text-left text-xs sm:text-sm`}>
+                <thead className="bg-slate-50 text-[10px] sm:text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="w-[100px] px-4 py-2.5">Beat ID</th>
-                    <th className="w-[190px] px-4 py-2.5">Assigned users</th>
-                    <th className="w-[170px] px-4 py-2.5">Territory / Location</th>
-                    <th className="w-[190px] px-4 py-2.5">Schedule</th>
-                    <th className="w-[75px] px-4 py-2.5">Outlets</th>
-                    <th className="w-[90px] px-4 py-2.5">Status</th>
-                    <th className={`${isAdmin ? 'w-[100px]' : isSalesOfficer ? 'w-[360px]' : 'w-[270px]'} px-4 py-2.5 text-right`}>Actions</th>
+                    <th className="w-[100px] px-3 sm:px-4 py-2 sm:py-2.5">Beat ID</th>
+                    <th className="w-[190px] px-3 sm:px-4 py-2 sm:py-2.5">Assigned users</th>
+                    <th className="w-[170px] px-3 sm:px-4 py-2 sm:py-2.5">Territory / Location</th>
+                    <th className="w-[190px] px-3 sm:px-4 py-2 sm:py-2.5">Schedule</th>
+                    <th className="w-[75px] px-3 sm:px-4 py-2 sm:py-2.5">Outlets</th>
+                    <th className="w-[90px] px-3 sm:px-4 py-2 sm:py-2.5">Status</th>
+                    <th className={`${isAdmin ? 'w-[100px]' : isSalesOfficer ? 'w-[360px]' : 'w-[270px]'} px-3 sm:px-4 py-2 sm:py-2.5 text-right`}>Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredBeats.map((beat) => (
                     <tr key={beat.beatId} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-bold text-slate-900">{beat.beatId}</td>
-                      <td className="px-4 py-3 text-slate-700">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 font-bold text-slate-900">{beat.beatId}</td>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">
                         <span className="block truncate" title={(Array.isArray(beat.assignedUserNames) && beat.assignedUserNames.length > 0
                           ? beat.assignedUserNames.join(', ')
                           : beat.userName) || '—'}>
@@ -605,17 +595,17 @@ export default function BeatManagementPage() {
                             : beat.userName) || '—'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">
                         <span className="block">{beat.territoryId || '—'}</span>
-                        <span className="block truncate text-xs text-slate-400">{[beat.city, beat.state].filter(Boolean).join(', ') || '—'}</span>
+                        <span className="block truncate text-[11px] text-slate-400">{[beat.city, beat.state].filter(Boolean).join(', ') || '—'}</span>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">
                         <span className="block">{beat.frequency || '—'}</span>
-                        <span className="block truncate text-xs text-slate-400">{Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : '—'}</span>
+                        <span className="block truncate text-[11px] text-slate-400">{Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : '—'}</span>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">{Array.isArray(beat.outletIds) ? beat.outletIds.length : 0}</td>
-                      <td className="px-4 py-3 text-slate-700">{beat.beatStatus || '—'}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">{Array.isArray(beat.outletIds) ? beat.outletIds.length : 0}</td>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">{beat.beatStatus || '—'}</td>
+                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-right">
                         {isAdmin ? (
                           <div className="inline-flex gap-2">
                             <button type="button" onClick={() => openEditForm(beat)}

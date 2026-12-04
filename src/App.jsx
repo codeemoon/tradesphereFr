@@ -4,19 +4,19 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/auth/LoginPage';
 import DashboardLayout from './pages/dashboard/DashboardLayout';
 import ProductPage from './pages/dashboard/ProductPage';
+import ProductMastersPage from './pages/dashboard/ProductMastersPage';
 import AdminUserRegistrationPage from './pages/dashboard/AdminUserRegistrationPage';
-import PromoterPage from './pages/promoters/PromoterPage';
-import PromoterRetailersPage from './pages/promoters/PromoterRetailersPage';
-import RetailerPage from './pages/retailers/RetailerPage';
-import KnowYourShopsPage from './pages/retailers/KnowYourShopsPage';
 import MyBeatsPage from './pages/dashboard/MyBeatsPage';
 import BeatManagementPage from './pages/dashboard/BeatManagementPage';
 import OutletManagementPage from './pages/dashboard/OutletManagementPage';
 import TerritoryManagementPage from './pages/dashboard/TerritoryManagementPage';
+import SupplyChainPage from './pages/dashboard/SupplyChainPage';
 import VisitPlanningPage from './pages/dashboard/VisitPlanningPage';
 import VisitorAttendancePage from './pages/dashboard/VisitorAttendancePage';
 import ProfilePage from './pages/dashboard/ProfilePage';
 import OrdersPage from './pages/dashboard/OrdersPage';
+import SchemesPage from './pages/dashboard/SchemesPage';
+import MdmUploadPage from './pages/dashboard/MdmUploadPage';
 import { getDefaultPath } from './routeConfig';
 
 function RequireRole({ roles, adminOnly, children }) {
@@ -59,10 +59,10 @@ function AppRoutes() {
       <Route element={<DashboardLayout />}>
         <Route index element={<Navigate to={defaultPath} replace />} />
         <Route path="/products" element={<ProductPage />} />
-        <Route path="/promoters" element={<PromoterPage />} />
-        <Route path="/promoters/retailers" element={<PromoterRetailersPage />} />
-        <Route path="/retailers" element={<RetailerPage />} />
-        <Route path="/retailers/shops" element={<KnowYourShopsPage />} />
+        <Route path="/products/brands" element={<ProductMastersPage key="BRAND" entity="BRAND" />} />
+        <Route path="/products/categories" element={<ProductMastersPage key="CATEGORY" entity="CATEGORY" />} />
+        <Route path="/products/packaging" element={<ProductMastersPage key="PACKAGING" entity="PACKAGING" />} />
+        <Route path="/schemes" element={<SchemesPage />} />
         <Route path="/profile" element={<ProfilePage />} />
 
         <Route path="/my-beats" element={
@@ -93,11 +93,20 @@ function AppRoutes() {
         <Route path="/territories" element={
           <RequireRole adminOnly><TerritoryManagementPage /></RequireRole>
         } />
+        <Route path="/warehouses" element={
+          <RequireRole adminOnly><SupplyChainPage key="WAREHOUSE" entity="WAREHOUSE" /></RequireRole>
+        } />
+        <Route path="/distributors" element={
+          <RequireRole adminOnly><SupplyChainPage key="DISTRIBUTOR" entity="DISTRIBUTOR" /></RequireRole>
+        } />
         <Route path="/visitor-attendance" element={
           <RequireRole adminOnly><VisitorAttendancePage /></RequireRole>
         } />
         <Route path="/register-user" element={
           <RequireRole adminOnly><AdminUserRegistrationPage /></RequireRole>
+        } />
+        <Route path="/bulk-upload" element={
+          <RequireRole adminOnly><MdmUploadPage /></RequireRole>
         } />
 
         <Route path="*" element={<Navigate to={defaultPath} replace />} />

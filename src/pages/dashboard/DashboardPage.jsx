@@ -4,10 +4,6 @@ import Header from '../../components/layout/Header';
 import { useAuth } from '../../context/AuthContext';
 import ProductPage from './ProductPage';
 import AdminUserRegistrationPage from './AdminUserRegistrationPage';
-import PromoterPage from '../promoters/PromoterPage';
-import PromoterRetailersPage from '../promoters/PromoterRetailersPage';
-import RetailerPage from '../retailers/RetailerPage';
-import KnowYourShopsPage from '../retailers/KnowYourShopsPage';
 import { employeeService } from '../../services/employeeService';
 import MyBeatsPage from './MyBeatsPage';
 import BeatManagementPage from './BeatManagementPage';
@@ -40,7 +36,7 @@ export default function DashboardPage() {
     .includes(currentUser?.role);
   const [activeTab, setActiveTab] = useState(() => {
     const savedTab = localStorage.getItem('dashboardActiveTab');
-    const validTabs = ['Products', 'Promoters', 'Get your Retailers', 'Retailers', 'Know your shops'];
+    const validTabs = ['Products', 'Schemes'];
     if (canViewMyBeats) {
       if (savedTab === 'Orders' && canViewOrders) return savedTab;
       if (savedTab === 'Outlets') return savedTab;
@@ -91,8 +87,7 @@ export default function DashboardPage() {
     if (tab === 'Plan Visits' && !canUseVisits) return;
     if (tab === 'Orders' && !canViewOrders) return;
     if (tab !== 'Register User' && tab !== 'Beats' && tab !== 'Outlets' && tab !== 'Territories'
-      && tab !== 'Visitor Attendance' && tab !== 'Products' && tab !== 'Promoters'
-      && tab !== 'Get your Retailers' && tab !== 'Retailers' && tab !== 'Know your shops'
+      && tab !== 'Visitor Attendance' && tab !== 'Products' && tab !== 'Schemes'
       && tab !== 'My Beats' && tab !== 'Plan Visits' && tab !== 'Orders') return;
     if (tab !== 'My Profile') setPreviousTab(activeTab);
     setActiveTab(tab);
@@ -104,9 +99,8 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="flex h-screen bg-[#F8FAFC] overflow-hidden">
-      {/* Sidebar Navigation */}
-      <div className={`relative flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${sidebarOpen ? 'w-64' : 'w-0'} h-full`}>
+    <div className="flex h-screen h-dvh bg-[#F8FAFC] overflow-hidden">
+      <div className={`relative flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden ${sidebarOpen ? 'w-64' : 'w-0'} h-full hidden md:block`}>
         <Sidebar
           activeTab={activeTab}
           setActiveTab={handleSetActiveTab}
@@ -140,14 +134,6 @@ export default function DashboardPage() {
             <VisitorAttendancePage />
           ) : activeTab === 'Products' ? (
             <ProductPage />
-          ) : activeTab === 'Promoters' ? (
-            <PromoterPage />
-          ) : activeTab === 'Get your Retailers' ? (
-            <PromoterRetailersPage />
-          ) : activeTab === 'Retailers' ? (
-            <RetailerPage />
-          ) : activeTab === 'Know your shops' ? (
-            <KnowYourShopsPage />
           ) : activeTab === 'My Beats' && canViewMyBeats ? (
             <MyBeatsPage currentUser={currentUser} />
           ) : activeTab === 'Plan Visits' && canUseVisits ? (

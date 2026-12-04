@@ -68,16 +68,16 @@ export default function EmployeeTable({
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto scrollbar-thin">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-extrabold text-slate-500 tracking-wider uppercase">
-              <th className="py-3.5 px-6">Name</th>
-              <th className="py-3.5 px-6">Role</th>
-              <th className="py-3.5 px-6">Territory / Dept</th>
-              <th className="py-3.5 px-6">Status</th>
-              <th className="py-3.5 px-6">Join Date</th>
-              <th className="py-3.5 px-6 text-right">Actions</th>
+              <th className="py-2.5 px-3 sm:py-3.5 sm:px-6">Name</th>
+              <th className="py-2.5 px-3 sm:py-3.5 sm:px-6">Role</th>
+              <th className="py-2.5 px-3 sm:py-3.5 sm:px-6 hidden md:table-cell">Territory / Dept</th>
+              <th className="py-2.5 px-3 sm:py-3.5 sm:px-6">Status</th>
+              <th className="py-2.5 px-3 sm:py-3.5 sm:px-6 hidden lg:table-cell">Join Date</th>
+              <th className="py-2.5 px-3 sm:py-3.5 sm:px-6 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs sm:text-sm font-medium">
@@ -90,7 +90,7 @@ export default function EmployeeTable({
                   className="hover:bg-slate-50/80 transition-colors group"
                 >
                   {/* NAME & AVATAR */}
-                  <td className="py-4 px-6">
+                  <td className="py-2.5 px-3 sm:py-4 sm:px-6">
                     <div className="flex items-center gap-3">
                       {emp.profileImageUrl ? (
                         <img
@@ -120,7 +120,7 @@ export default function EmployeeTable({
                   </td>
 
                   {/* ROLE / DESIGNATION */}
-                  <td className="py-4 px-6">
+                  <td className="py-2.5 px-3 sm:py-4 sm:px-6">
                     <div className="font-semibold text-slate-800">
                       {emp.designation || emp.role?.replace(/_/g, ' ') || 'Team Member'}
                     </div>
@@ -130,7 +130,7 @@ export default function EmployeeTable({
                   </td>
 
                   {/* DEPARTMENT / TERRITORY */}
-                  <td className="py-4 px-6 text-slate-600">
+                  <td className="py-2.5 px-3 sm:py-4 sm:px-6 text-slate-600 hidden md:table-cell">
                     <div className="flex items-center gap-1.5 font-medium">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{emp.territoryId || 'General HQ'}</span>
@@ -138,17 +138,17 @@ export default function EmployeeTable({
                   </td>
 
                   {/* STATUS */}
-                  <td className="py-4 px-6">
+                  <td className="py-2.5 px-3 sm:py-4 sm:px-6">
                     {getStatusBadge(emp.employeeStatus)}
                   </td>
 
                   {/* JOIN DATE */}
-                  <td className="py-4 px-6 text-slate-500 font-medium text-xs">
+                  <td className="py-2.5 px-3 sm:py-4 sm:px-6 text-slate-500 font-medium text-xs hidden lg:table-cell">
                     {emp.joiningDate || 'N/A'}
                   </td>
 
                   {/* ACTIONS */}
-                  <td className="py-4 px-6 text-right">
+                  <td className="py-2.5 px-3 sm:py-4 sm:px-6 text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         onClick={() => onView && onView(emp)}

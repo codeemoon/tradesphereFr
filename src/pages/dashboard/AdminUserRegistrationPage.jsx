@@ -105,7 +105,7 @@ export default function AdminUserRegistrationPage() {
   const inputClass = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-800 outline-none transition focus:border-[#0D9488] focus:bg-white focus:ring-4 focus:ring-[#0D9488]/10';
 
   return (
-    <main className="flex-1 min-h-0 w-full overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
+    <main className="flex-1 min-h-0 w-full overflow-y-auto px-3 py-4 sm:px-5 sm:py-6 lg:px-8 lg:py-8 scrollbar-thin">
       <div className="mx-auto max-w-5xl">
         <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-400">
           <span>Admin</span>
@@ -116,14 +116,13 @@ export default function AdminUserRegistrationPage() {
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0D9488]/10 text-[#0D9488]">
             <UserPlus className="h-5 w-5" />
           </div>
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Register User</h1>
-            <p className="mt-1 text-sm text-slate-500">Create a team account. TradeSphere will generate and email its temporary password.</p>
+          <div className="flex items-center">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Register User</h1>
           </div>
         </div>
 
         {result ? (
-          <section className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8">
+          <section className="rounded-2xl border border-emerald-200 bg-white p-3 sm:p-5 lg:p-8 shadow-sm">
             <div className="max-w-2xl rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
               <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                 {result.emailSent ? <Mail className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
@@ -148,7 +147,7 @@ export default function AdminUserRegistrationPage() {
             </div>
           </section>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 lg:p-8 shadow-sm">
             {errorMessage && (
               <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -204,9 +203,6 @@ export default function AdminUserRegistrationPage() {
               </label>
             </div>
 
-            <p className="text-[11px] leading-5 text-slate-500">
-              The backend will generate the temporary password. The new user must change it at first login.
-            </p>
             <div className="flex justify-end border-t border-slate-100 pt-5">
               <button type="submit" disabled={submitting || loadingManagers || availableManagers.length === 0}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60">

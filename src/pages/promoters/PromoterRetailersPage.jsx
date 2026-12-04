@@ -152,9 +152,9 @@ export default function PromoterRetailersPage() {
   );
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin max-w-[1400px] w-full mx-auto">
       {/* Breadcrumbs */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
+      <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1 sm:mb-2">
         <span>Admin</span>
         <span>&gt;</span>
         <span>Promoters</span>
@@ -163,9 +163,9 @@ export default function PromoterRetailersPage() {
       </div>
 
       {/* Page Heading */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
             Get your Retailers
           </h1>
           <p className="text-xs sm:text-sm font-medium text-slate-500 mt-1">
@@ -175,7 +175,7 @@ export default function PromoterRetailersPage() {
       </div>
 
       {/* Promoter Selector Card */}
-      <div className="mb-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+      <div className="mb-4 sm:mb-6 rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-5 shadow-2xs">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Select from existing Promoters dropdown */}
           <div>
@@ -300,7 +300,7 @@ export default function PromoterRetailersPage() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scrollbar-thin">
             <table className="w-full border-collapse text-left text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">

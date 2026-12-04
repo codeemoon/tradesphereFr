@@ -30,8 +30,8 @@ export default function ProductFilterBar({
   };
 
   return (
-    <div className="flex flex-col gap-3.5 mb-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+    <div className="flex flex-col gap-3 mb-3 sm:mb-4 bg-white p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/70 overflow-x-auto no-scrollbar shrink-0">
           {searchTabs.map((tab) => {
             const Icon = tab.icon;

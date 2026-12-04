@@ -458,7 +458,7 @@ export default function VisitPlanningPage() {
 
   if (!fieldRoles.includes(currentUser?.role)) {
     return (
-      <main className="flex-1 overflow-y-auto p-6 sm:p-8">
+      <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8">
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
           Visits are available to Promoters, Sales Representatives, Supervisors, and Sales Officers.
         </p>
@@ -467,15 +467,12 @@ export default function VisitPlanningPage() {
   }
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="w-full">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-xs font-semibold text-slate-400">Field dashboard</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Visits</h1>
-            <p className="mt-1 text-sm font-medium text-slate-500">
-              Plan outlet visits, then check in and out with a photo and GPS location.
-            </p>
+            <p className="mb-1 sm:mb-2 text-xs font-semibold text-slate-400">Field dashboard</p>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Visits</h1>
           </div>
           <button type="button" onClick={loadBeats} disabled={beatsLoading}
             className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 sm:self-auto">
@@ -500,7 +497,6 @@ export default function VisitPlanningPage() {
                   );
                 }}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100" />
-              <span className="mt-1 block text-[11px] text-slate-400">Plan up to 30 days ahead.</span>
             </label>
 
             <label className="block">
@@ -520,7 +516,7 @@ export default function VisitPlanningPage() {
                 ))}
               </select>
               <span className="mt-1 block text-[11px] text-slate-400">
-                {weekday} schedule · only beats for this day are shown
+                {weekday} schedule
               </span>
             </label>
           </section>
@@ -569,10 +565,7 @@ export default function VisitPlanningPage() {
                 {selectedBeat ? (
                   <>
                     <div className="border-t border-slate-100 p-3 sm:p-4">
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs text-slate-500">
-                          Select up to 20 available outlets. Each selection creates a separate visit.
-                        </p>
+                      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
                         <button type="button" onClick={() => {
                           const selectableIds = outlets
                             .filter((outlet) => outlet.id
@@ -615,9 +608,6 @@ export default function VisitPlanningPage() {
               {reservedOutletsLoading && (
                 <p className="mb-3 text-xs font-medium text-slate-500">Checking which outlets are already planned for this beat...</p>
               )}
-              <p className="mb-3 text-xs text-slate-400">
-                You can select up to 20 outlets per request. Each outlet creates its own visit.
-              </p>
 
               {outletsLoading ? (
                 <div className="py-10 text-center text-sm font-semibold text-slate-500">Loading beat outlets...</div>
@@ -784,9 +774,11 @@ export default function VisitPlanningPage() {
                             }}
                             className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-xs file:font-bold file:text-teal-700"
                           />
-                          <span className="mt-1 block text-[11px] text-slate-500">
-                            {photoFiles[rowKey]?.name || 'Take your photo at the outlet or choose an image (max 10 MB).'}
-                          </span>
+                          {photoFiles[rowKey]?.name && (
+                            <span className="mt-1 block text-[11px] text-slate-500">
+                              {photoFiles[rowKey].name}
+                            </span>
+                          )}
                         </label>
                         <button
                           type="button"

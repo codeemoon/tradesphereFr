@@ -66,18 +66,18 @@ export default function BeatOutletsPage({
   }, [beat]);
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
         <button type="button" onClick={onBack}
-          className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+          className="mb-3 sm:mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 sm:px-4 sm:py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
           <ArrowLeft className="h-4 w-4" /> {backLabel}
         </button>
 
-        <div className="mb-6 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="mb-4 sm:mb-6 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-white p-3 sm:p-5 lg:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Beat details</p>
-              <h1 className="mt-1 text-2xl font-extrabold text-slate-900">{beat.beatId}</h1>
+              <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900">{beat.beatId}</h1>
               <p className="mt-1 text-sm text-slate-600">
                 {[beat.city, beat.state, beat.territoryId].filter(Boolean).join(' · ') || 'Location not set'}
               </p>
@@ -131,7 +131,7 @@ export default function BeatOutletsPage({
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-2 sm:gap-4 lg:grid-cols-2">
             {outlets.map((outlet) => {
               const location = outlet.location;
               const mapsUrl = location?.latitude != null && location?.longitude != null
@@ -139,7 +139,7 @@ export default function BeatOutletsPage({
                 : '';
 
               return (
-                <article key={outlet.id || outlet.outletCode} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <article key={outlet.id || outlet.outletCode} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm">
                   <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-400">{outlet.outletCode || 'Outlet'}</p>

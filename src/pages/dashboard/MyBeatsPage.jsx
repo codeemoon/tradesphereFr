@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, MapPin, RefreshCw, Store } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
+import { useGsapReveal } from '../../hooks/useGsapReveal';
 import BeatOutletsPage from './BeatOutletsPage';
 
 const beatRecipientRoles = ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR'];
@@ -14,6 +15,7 @@ export default function MyBeatsPage() {
   const [error, setError] = useState('');
   const [selectedBeat, setSelectedBeat] = useState(null);
   const canViewBeats = beatRecipientRoles.includes(currentUser?.role);
+  const cardsRef = useGsapReveal(beats);
 
   const loadBeats = useCallback(async () => {
     if (!beatRecipientRoles.includes(currentUser?.role) || !currentUser?.userName) {
@@ -46,7 +48,7 @@ export default function MyBeatsPage() {
 
   if (!canViewBeats) {
     return (
-      <main className="flex-1 overflow-y-auto p-6 sm:p-8">
+      <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8">
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
           My Beats is available to Supervisors, Promoters and Sales Representatives.
         </p>
@@ -59,17 +61,14 @@ export default function MyBeatsPage() {
   }
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto w-full max-w-[1400px]">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-xs font-semibold text-slate-400">Field dashboard</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <p className="mb-1 sm:mb-2 text-xs font-semibold text-slate-400">Field dashboard</p>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">
               My Allocated Beats
             </h1>
-            <p className="mt-1 text-sm font-medium text-slate-500">
-              {currentUser.fullName || currentUser.userName}, here are the beats assigned to you.
-            </p>
           </div>
           <button
             type="button"
@@ -82,9 +81,9 @@ export default function MyBeatsPage() {
           </button>
         </div>
 
-        <section className="mb-6 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-white p-5 shadow-sm">
+        <section className="mb-4 sm:mb-6 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-white p-3 sm:p-5 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Assigned beats</p>
-          <p className="mt-1 text-3xl font-extrabold text-slate-900">{loading ? '—' : beats.length}</p>
+          <p className="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900">{loading ? '—' : beats.length}</p>
         </section>
 
         {error ? (
@@ -103,10 +102,10 @@ export default function MyBeatsPage() {
             <p className="mt-1 text-sm text-slate-500">Your manager can assign beats to your account.</p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div ref={cardsRef} className="grid gap-2 sm:gap-3 lg:gap-4 md:grid-cols-2 xl:grid-cols-3">
             {beats.map((beat) => (
               <button key={beat.beatId} type="button" onClick={() => setSelectedBeat(beat)}
-                className="rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-teal-500">
+                className="gsap-card rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-teal-500">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Beat</p>

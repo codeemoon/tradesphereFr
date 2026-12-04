@@ -4,14 +4,14 @@ export default function ProductDeleteConfirmModal({ isOpen, onClose, onConfirm, 
   if (!isOpen || !product) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 text-center">
-        <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
-          <AlertTriangle className="w-6 h-6 shrink-0" />
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-5 sm:p-6 text-center">
+        <div className="w-11 h-11 sm:w-12 sm:h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
+          <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
         </div>
 
-        <h3 className="text-lg font-bold text-slate-800 mb-1">Delete Product</h3>
-        <p className="text-xs text-slate-500 mb-6">
+        <h3 className="text-base sm:text-lg font-bold text-slate-800 mb-1">Delete Product</h3>
+        <p className="text-xs text-slate-500 mb-5 sm:mb-6">
           Are you sure you want to delete <span className="font-bold text-slate-800">{product.name || product.skuCode}</span> (SKU:{' '}
           <span className="font-mono text-slate-800">{product.skuCode || 'N/A'}</span>)? This action cannot be undone.
         </p>

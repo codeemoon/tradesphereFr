@@ -33,7 +33,7 @@ export default function PromoterFilterBar({
   };
 
   return (
-    <div className="mb-4 flex flex-col gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
+    <div className="mb-3 sm:mb-4 flex flex-col gap-2.5 sm:gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-2xs">
       <div className="flex flex-col items-stretch justify-between gap-3 border-b border-slate-100 pb-3 lg:flex-row lg:items-center">
         <div className="flex shrink-0 items-center overflow-x-auto rounded-xl border border-slate-200/70 bg-slate-100/90 p-1">
           {searchTabs.map((tab) => {

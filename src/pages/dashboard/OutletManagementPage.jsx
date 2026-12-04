@@ -225,7 +225,7 @@ export default function OutletManagementPage() {
 
   if (!canManageOutlets) {
     return (
-      <main className="flex-1 p-6 sm:p-8">
+      <main className="flex-1 p-3 sm:p-5 lg:p-8">
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">
           Outlet management is available to administrators, supervisors, promoters, and sales representatives.
         </p>
@@ -234,13 +234,12 @@ export default function OutletManagementPage() {
   }
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-xs font-semibold text-slate-400">Outlet access</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Outlet Management</h1>
-            <p className="mt-1 text-sm font-medium text-slate-500">Add outlets to a territory, then assign them from Beat Management.</p>
+            <p className="mb-1 sm:mb-2 text-xs font-semibold text-slate-400">Outlet access</p>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Outlet Management</h1>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={loadData} disabled={loading}
@@ -264,12 +263,9 @@ export default function OutletManagementPage() {
         )}
 
         {formOpen && (
-          <form onSubmit={handleSubmit} className="mb-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <form onSubmit={handleSubmit} className="mb-5 sm:mb-7 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 lg:p-7 shadow-sm">
             <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Add Outlet</h2>
-                <p className="mt-1 text-xs text-slate-500">Outlet code and initial status are assigned by the backend.</p>
-              </div>
+              <h2 className="text-lg font-bold text-slate-900">Add Outlet</h2>
               <button type="button" onClick={closeForm} aria-label="Close form" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
@@ -404,11 +400,8 @@ export default function OutletManagementPage() {
             </section>
 
             <section className="mt-6">
-              <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <h3 className="mb-1 text-xs font-extrabold uppercase tracking-wider text-slate-500">Map coordinates</h3>
-                  <p className="text-xs text-slate-500">Required by the backend. Fetch your current location or enter the outlet coordinates.</p>
-                </div>
+              <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Map coordinates</h3>
                 <button type="button" onClick={fetchCurrentLocation} disabled={fetchingLocation}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-800 transition hover:bg-teal-100 disabled:cursor-wait disabled:opacity-60">
                   <LocateFixed className={`h-4 w-4 ${fetchingLocation ? 'animate-pulse' : ''}`} />
@@ -511,7 +504,7 @@ export default function OutletManagementPage() {
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full min-w-[800px] text-left text-sm">
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>

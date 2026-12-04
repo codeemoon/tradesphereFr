@@ -128,9 +128,9 @@ export default function LoginPage() {
   const isReset = view === 'reset';
   const isChange = view === 'change';
   return (
-    <main className="min-h-screen bg-[#eef3f3] px-4 py-5 sm:px-6 lg:px-10">
-      <div className="mx-auto flex min-h-[calc(100vh-40px)] max-w-6xl items-center justify-center">
-        <section className="grid w-full overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_24px_70px_-30px_rgba(15,118,110,0.35)] lg:grid-cols-[1.08fr_0.92fr]">
+    <main className="min-h-screen min-h-dvh bg-[#eef3f3] px-3 py-4 sm:px-6 lg:px-10">
+      <div className="mx-auto flex min-h-[calc(100vh-32px)] min-h-[calc(100dvh-32px)] max-w-6xl items-center justify-center">
+        <section className="grid w-full overflow-hidden rounded-2xl sm:rounded-[28px] border border-slate-200/80 bg-white shadow-[0_24px_70px_-30px_rgba(15,118,110,0.35)] lg:grid-cols-[1.08fr_0.92fr]">
           <div className="relative hidden min-h-[660px] flex-col justify-between overflow-hidden bg-[#0D9488] p-10 text-white lg:flex">
             <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full border-[44px] border-white/10" />
             <div className="absolute bottom-[-180px] left-[-180px] h-[420px] w-[420px] rounded-full border-[70px] border-[#115e59]/30" />
@@ -160,7 +160,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="flex min-h-[620px] flex-col justify-center px-6 py-10 sm:px-12 lg:px-14">
+          <div className="flex min-h-[520px] sm:min-h-[620px] flex-col justify-center px-5 py-8 sm:px-12 lg:px-14">
             <div className="mb-8 flex items-center gap-3 lg:hidden">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0D9488] text-white">
                 <ShieldCheck className="h-5 w-5" />
@@ -187,10 +187,10 @@ export default function LoginPage() {
 
             {isLogin && (
               <>
-                <div className="mb-7">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#0D9488]">Welcome back</p>
-                  <h2 className="text-3xl font-black tracking-tight text-slate-900">Sign in to TradeSphere</h2>
-                  <p className="mt-2 text-sm text-slate-500">Sign in with your username or registered email address.</p>
+                <div className="mb-6 sm:mb-7">
+                  <p className="mb-1.5 sm:mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#0D9488]">Welcome back</p>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Sign in to TradeSphere</h2>
+                  <p className="mt-1.5 sm:mt-2 text-sm text-slate-500">Sign in with your username or registered email address.</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">

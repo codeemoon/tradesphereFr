@@ -47,7 +47,7 @@ function Detail({ label, value, icon: Icon }) {
 
 function Section({ title, icon: Icon, children }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 lg:p-6 shadow-sm">
       <div className="mb-4 flex items-center gap-2">
         <Icon className="h-5 w-5 text-[#0D9488]" />
         <h2 className="text-base font-extrabold text-slate-900">{title}</h2>
@@ -92,7 +92,7 @@ export default function ProfilePage() {
     : 'bg-amber-50 text-amber-700 ring-amber-200';
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">
+    <main className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1100px]">
         <div className="mb-5 flex items-center justify-between gap-3">
           <button type="button" onClick={() => navigate(-1)}
@@ -107,7 +107,7 @@ export default function ProfilePage() {
 
         <header className="mb-5 overflow-hidden rounded-2xl border border-teal-100 bg-white shadow-sm">
           <div className="h-24 bg-gradient-to-r from-[#0D9488] via-teal-500 to-cyan-400" />
-          <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between sm:px-7">
+          <div className="flex flex-col gap-3 sm:gap-4 px-3 pb-4 sm:px-5 sm:pb-5 sm:flex-row sm:items-end sm:justify-between lg:px-7">
             <div className="-mt-10 flex min-w-0 items-end gap-4">
               {profile?.profileImageUrl ? (
                 <img src={profile.profileImageUrl} alt={`${displayName} profile`}

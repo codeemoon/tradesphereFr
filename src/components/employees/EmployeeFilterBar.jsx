@@ -49,7 +49,7 @@ export default function EmployeeFilterBar({
   };
 
   return (
-    <div className="flex flex-col gap-3.5 mb-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+    <div className="flex flex-col gap-2.5 sm:gap-3.5 mb-3 sm:mb-4 bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
       {/* Top Row: Sleek Segmented Search Mode & Live Input */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         {/* Sleek Segmented Pill Tabs */}

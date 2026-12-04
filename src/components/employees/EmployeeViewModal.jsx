@@ -15,10 +15,10 @@ export default function EmployeeViewModal({ isOpen, onClose, employee }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in">
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="px-6 py-5 bg-gradient-to-r from-slate-900 to-[#1E293B] text-white flex items-center justify-between">
+        <div className="px-4 py-4 sm:px-6 sm:py-5 bg-gradient-to-r from-slate-900 to-[#1E293B] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             {employee.profileImageUrl ? (
               <img
@@ -51,7 +51,7 @@ export default function EmployeeViewModal({ isOpen, onClose, employee }) {
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto space-y-4 text-xs">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs scrollbar-thin">
           {/* Top Status & Role Header */}
           <div className="grid grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-center">
             <div>

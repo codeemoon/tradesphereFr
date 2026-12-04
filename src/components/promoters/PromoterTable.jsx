@@ -56,53 +56,53 @@ export default function PromoterTable({ promoters = [], onView, onEdit, onDelete
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto scrollbar-thin">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              <th className="px-6 py-3.5">Promoter</th>
-              <th className="px-6 py-3.5">Contact</th>
-              <th className="px-6 py-3.5">Territory</th>
-              <th className="px-6 py-3.5">Status</th>
-              <th className="px-6 py-3.5 text-right">Actions</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5">Promoter</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5">Contact</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5 hidden md:table-cell">Territory</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5">Status</th>
+              <th className="px-3 py-2.5 sm:px-6 sm:py-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs sm:text-sm font-medium">
             {promoters.map((promoter) => (
               <tr key={promoter.id || promoter.promoterId} className="transition-colors hover:bg-slate-50/80">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-slate-700 text-xs font-bold text-white shadow-xs">
+                <td className="px-3 py-2.5 sm:px-6 sm:py-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0D9488] to-slate-700 text-[10px] sm:text-xs font-bold text-white shadow-xs shrink-0">
                       {getInitials(promoter.promoterName)}
                     </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-800">{promoter.promoterName || 'Unnamed Promoter'}</h4>
-                      <div className="mt-0.5 text-[11px] font-semibold text-slate-400">{promoter.promoterId || 'N/A'}</div>
+                    <div className="min-w-0">
+                      <h4 className="text-xs sm:text-sm font-bold text-slate-800 truncate">{promoter.promoterName || 'Unnamed Promoter'}</h4>
+                      <div className="mt-0.5 text-[10px] sm:text-[11px] font-semibold text-slate-400">{promoter.promoterId || 'N/A'}</div>
                     </div>
                   </div>
                 </td>
 
-                <td className="px-6 py-4 text-slate-600">
+                <td className="px-3 py-2.5 sm:px-6 sm:py-4 text-slate-600">
                   <div className="flex items-center gap-1.5 font-medium">
-                    <Phone className="h-3.5 w-3.5 text-slate-400" />
-                    <span>{promoter.phoneNumber || 'N/A'}</span>
+                    <Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">{promoter.phoneNumber || 'N/A'}</span>
                   </div>
-                  <div className="mt-1 flex items-center gap-1.5 font-medium">
-                    <Mail className="h-3.5 w-3.5 text-slate-400" />
-                    <span>{promoter.email || 'N/A'}</span>
+                  <div className="mt-1 flex items-center gap-1.5 font-medium hidden sm:flex">
+                    <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">{promoter.email || 'N/A'}</span>
                   </div>
                 </td>
 
-                <td className="px-6 py-4 text-slate-600">
+                <td className="px-3 py-2.5 sm:px-6 sm:py-4 text-slate-600 hidden md:table-cell">
                   <div className="flex items-center gap-1.5 font-medium">
-                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                    <span>{promoter.territoryName || promoter.territoryId || 'N/A'}</span>
+                    <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">{promoter.territoryName || promoter.territoryId || 'N/A'}</span>
                   </div>
                 </td>
 
-                <td className="px-6 py-4">{getStatusBadge(promoter.status)}</td>
+                <td className="px-3 py-2.5 sm:px-6 sm:py-4">{getStatusBadge(promoter.status)}</td>
 
-                <td className="px-6 py-4 text-right">
+                <td className="px-3 py-2.5 sm:px-6 sm:py-4 text-right">
                   <div className="inline-flex items-center justify-end gap-1.5">
                     <button
                       type="button"

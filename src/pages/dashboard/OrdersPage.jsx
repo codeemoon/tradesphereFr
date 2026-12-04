@@ -18,6 +18,7 @@ import { getBeatOutletDetails, outletService } from '../../services/outletServic
 import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { visitService } from '../../services/visitService';
+import { useGsapReveal } from '../../hooks/useGsapReveal';
 
 const orderTakerRoles = ['SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'];
 const teamOnlyViewerRoles = ['NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER'];
@@ -160,6 +161,7 @@ export default function OrdersPage() {
     [basketItems, selectedOutletId],
   );
   const previewIsCurrent = Boolean(pricePreview && previewSignature === orderSignature);
+  const statsRef = useGsapReveal(orderTotals);
   const loadedOutletCodeMap = useMemo(() => {
     const map = {};
     outlets.forEach((outlet) => {
@@ -623,7 +625,7 @@ export default function OrdersPage() {
 
   if (!canViewOrders) {
     return (
-      <main className="flex-1 overflow-y-auto p-6 sm:p-8">
+      <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
           Order visibility is limited to your reporting team.
         </p>
@@ -632,17 +634,12 @@ export default function OrdersPage() {
   }
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-xs font-semibold text-slate-400">Field dashboard</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Orders</h1>
-            <p className="mt-1 text-sm font-medium text-slate-500">
-              {canCreateOrders
-                ? "Create orders and review your reporting team's orders."
-                : 'Review orders from your reporting team.'}
-            </p>
+            <p className="mb-1 text-xs font-semibold text-slate-400">Field dashboard</p>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Orders</h1>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => { loadResources(); loadOrders(); loadTeamMembers(); }} disabled={loading || listLoading || teamLoading}
@@ -676,12 +673,9 @@ export default function OrdersPage() {
         )}
 
         {showOrderForm && (
-          <form onSubmit={handleCreateOrder} className="mb-7 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <form onSubmit={handleCreateOrder} className="mb-5 sm:mb-7 space-y-4 sm:space-y-5 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 lg:p-7 shadow-sm">
             <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900">Create an order</h2>
-                <p className="mt-1 text-xs text-slate-500">Prices, discounts and totals are calculated by the backend.</p>
-              </div>
+              <h2 className="text-lg font-extrabold text-slate-900">Create an order</h2>
               <button type="button" onClick={resetForm} className="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100">
                 Close
               </button>
@@ -698,7 +692,6 @@ export default function OrdersPage() {
                     </option>
                   ))}
                 </select>
-                <span className="mt-1 block font-normal text-slate-400">Selecting a visit also selects its outlet.</span>
               </label>
             )}
 
@@ -813,7 +806,7 @@ export default function OrdersPage() {
 
             {pricePreview && previewIsCurrent && (
               <div className="rounded-xl border border-teal-100 bg-teal-50/60 p-4">
-                <div className="mb-3 overflow-x-auto">
+                <div className="mb-3 overflow-x-auto scrollbar-thin">
                   <table className="w-full min-w-[560px] text-left text-xs">
                     <thead className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
                       <tr>
@@ -898,7 +891,7 @@ export default function OrdersPage() {
         </div>
 
         {currentTab === 'team' && (
-          <section className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <section className="mb-4 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 lg:p-5 shadow-sm">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <nav aria-label="Team breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1 text-sm">
                 <button type="button" onClick={() => returnToTeamLevel(0)}
@@ -935,10 +928,10 @@ export default function OrdersPage() {
                 No direct reports at this level.
               </p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-2 sm:gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {teamMembers.map((member) => (
                   <button type="button" key={member.id} onClick={() => openTeamMember(member)}
-                    className="rounded-xl border border-slate-200 p-4 text-left transition hover:border-teal-300 hover:bg-teal-50/50">
+                    className="gsap-card rounded-xl border border-slate-200 p-3 sm:p-4 text-left transition hover:border-teal-300 hover:bg-teal-50/50">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-extrabold text-slate-800">{member.fullName || member.userName}</p>
@@ -980,7 +973,7 @@ export default function OrdersPage() {
           </section>
         )}
 
-        <form onSubmit={applyFilters} className="mb-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:items-end">
+        <form onSubmit={applyFilters} className="mb-4 grid gap-2 sm:gap-3 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:items-end">
           <label className="text-xs font-bold text-slate-700">
             From date
             <input type="date" required value={dateRange.fromDate}
@@ -1030,15 +1023,15 @@ export default function OrdersPage() {
           )}
         </form>
 
-        <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <div ref={statsRef} className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
           {[
             { label: 'Total Orders', value: orderTotals.totalOrders ?? 0 },
             { label: 'Order Value', value: formatCurrency(orderTotals.orderValue) },
             { label: 'Pending', value: formatCurrency(orderTotals.pendingAmount) },
           ].map((card) => (
-            <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{card.label}</p>
-              <p className="mt-2 text-xl font-extrabold text-slate-900">{card.value}</p>
+            <div key={card.label} className="gsap-card rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+              <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-slate-400">{card.label}</p>
+              <p className="mt-1 sm:mt-2 text-lg sm:text-xl font-extrabold text-slate-900">{card.value}</p>
             </div>
           ))}
         </div>
@@ -1071,7 +1064,7 @@ export default function OrdersPage() {
               <p className="mt-1 text-xs text-slate-500">Try another date range or place a new order.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   <tr>

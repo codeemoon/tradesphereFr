@@ -94,15 +94,12 @@ export default function VisitorAttendancePage() {
   };
 
   return (
-    <main className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-8">
+    <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1500px]">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-2 text-xs font-semibold text-slate-400">Admin dashboard</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Visitor Attendance</h1>
-            <p className="mt-1 text-sm font-medium text-slate-500">
-              Visit photos, duration, outcome, and remarks for your field team.
-            </p>
+            <p className="mb-1 sm:mb-2 text-xs font-semibold text-slate-400">Admin dashboard</p>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Visitor Attendance</h1>
           </div>
           <button
             type="button"
@@ -115,7 +112,7 @@ export default function VisitorAttendancePage() {
           </button>
         </div>
 
-        <form onSubmit={applyFilters} className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+        <form onSubmit={applyFilters} className="mb-4 sm:mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
           <label className="block text-xs font-bold text-slate-700">
             <span className="mb-1.5 flex items-center gap-1.5">
               <CalendarDays className="h-4 w-4 text-[#0D9488]" /> From date
@@ -201,7 +198,7 @@ export default function VisitorAttendancePage() {
               <p className="mt-1 text-xs text-slate-500">Try another date range or status.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full min-w-[1050px] text-left text-sm">
                 <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   <tr>

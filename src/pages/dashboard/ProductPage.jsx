@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { productService } from '../../services/productService';
+import { productMasterService } from '../../services/productMasterService';
 import ProductTable from '../../components/products/ProductTable';
 import ProductFilterBar from '../../components/products/ProductFilterBar';
 import ProductModal from '../../components/products/ProductModal';
@@ -14,6 +15,9 @@ export default function ProductPage() {
   const currentUser = authUser?.user || authUser;
   const isAdmin = currentUser?.role === 'ADMIN';
   const [products, setProducts] = useState([]);
+  const [brands, setBrands] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [packagings, setPackagings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchMode, setSearchMode] = useState('SKU');
@@ -30,16 +34,25 @@ export default function ProductPage() {
   const fetchProducts = async () => {
     setLoading(true);
 
-    try {
-      const data = await productService.getAllProducts();
-      setProducts(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Failed to fetch products:', error);
-      toast.error(error.message || 'Unable to load products from backend.');
+    const [productResult, brandResult, categoryResult, packagingResult] = await Promise.allSettled([
+      productService.getAllProducts(),
+      productMasterService.getBrands('ACTIVE'),
+      productMasterService.getCategories('ACTIVE'),
+      productMasterService.getPackagings(),
+    ]);
+
+    if (productResult.status === 'fulfilled') {
+      setProducts(Array.isArray(productResult.value) ? productResult.value : []);
+    } else {
+      console.error('Failed to fetch products:', productResult.reason);
+      toast.error(productResult.reason?.message || 'Unable to load products from backend.');
       setProducts([]);
-    } finally {
-      setLoading(false);
     }
+
+    setBrands(brandResult.status === 'fulfilled' && Array.isArray(brandResult.value) ? brandResult.value : []);
+    setCategories(categoryResult.status === 'fulfilled' && Array.isArray(categoryResult.value) ? categoryResult.value : []);
+    setPackagings(packagingResult.status === 'fulfilled' && Array.isArray(packagingResult.value) ? packagingResult.value : []);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -137,19 +150,16 @@ export default function ProductPage() {
 
   return (
     <div className="flex-1 flex flex-col min-w-0 min-h-0">
-      <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8 max-w-[1400px] w-full mx-auto">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-2">
+      <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin max-w-[1400px] w-full mx-auto">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1 sm:mb-2">
           <span>Admin</span>
           <span>&gt;</span>
           <span className="text-slate-700">Products</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Product Catalog</h1>
-            <p className="text-xs sm:text-sm font-medium text-slate-500 mt-1">
-              View and manage your product list from the attached backend service.
-            </p>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">Product Catalog</h1>
           </div>
           {isAdmin && (
             <button
@@ -189,6 +199,9 @@ export default function ProductPage() {
           onClose={() => setIsProductModalOpen(false)}
           onSubmit={handleSaveProduct}
           product={selectedProduct}
+          brands={brands}
+          categories={categories}
+          packagings={packagings}
           loading={productActionLoading}
         />
       )}
