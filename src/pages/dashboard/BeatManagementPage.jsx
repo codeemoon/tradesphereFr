@@ -184,9 +184,10 @@ export default function BeatManagementPage() {
         .some((value) => value?.toLowerCase().includes(query)));
   }, [beats, search]);
   const selectedTerritory = territories.find((territory) => territory.territoryId === form.territoryId);
-  const territoryStates = Array.isArray(selectedTerritory?.state) && selectedTerritory.state.length > 0
-    ? selectedTerritory.state
-    : indianStates;
+  const territoryStateNames = Array.isArray(selectedTerritory?.states)
+    ? selectedTerritory.states.map((s) => s.state).filter(Boolean)
+    : [];
+  const territoryStates = territoryStateNames.length > 0 ? territoryStateNames : indianStates;
   const getOutletState = useCallback(
     (outlet) => (outlet.state || outlet.address?.state || outletStatesById[outlet.id] || '').trim(),
     [outletStatesById],
@@ -264,11 +265,6 @@ export default function BeatManagementPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!isAdmin) return;
-    if (form.beatDays.length === 0) {
-      toast.error('Select at least one visit day for this beat.');
-      return;
-    }
-
     const payload = {
       beatId: form.beatId.trim(),
       territoryId: form.territoryId,

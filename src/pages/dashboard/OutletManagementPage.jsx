@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { LocateFixed, MapPin, Plus, RefreshCw, Save, Store, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LocateFixed, MapPin, Plus, RefreshCw, Save, Store, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
 import { outletService } from '../../services/outletService';
@@ -21,11 +21,13 @@ const outletTypes = [
   'SPECIALITY_STORE',
   'MALLS',
   'MEDICAL_STORE',
+  'E_COMMERCE_E_TAILERS',
 ];
-const outletGrades = ['A', 'B', 'C', 'D'];
+const outletGrades = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D'];
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20';
 const OutletLocationMap = lazy(() => import('../../components/outlets/OutletLocationMap'));
 const outletAccessRoles = ['ADMIN', 'PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'];
+const pageSizeOptions = [100, 200, 350, 500];
 
 const createClientOutletId = () => (
   globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -44,8 +46,7 @@ const emptyForm = () => ({
   grade: '',
   territoryId: '',
   address: {
-    line1: '',
-    line2: '',
+    address: '',
     area: '',
     city: '',
     district: '',
@@ -76,6 +77,8 @@ export default function OutletManagementPage() {
   const [fetchingLocation, setFetchingLocation] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [pageSize, setPageSize] = useState(100);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const loadData = useCallback(async () => {
     if (!canManageOutlets) return;
@@ -122,6 +125,17 @@ export default function OutletManagementPage() {
       outlet.territoryId,
     ].some((value) => value?.toLowerCase().includes(query)));
   }, [outlets, search]);
+
+  const isSearching = search.trim().length > 0;
+  const totalPages = isSearching ? 1 : Math.max(1, Math.ceil(filteredOutlets.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedOutlets = useMemo(() => {
+    if (isSearching) return filteredOutlets;
+    const start = (safePage - 1) * pageSize;
+    return filteredOutlets.slice(start, start + pageSize);
+  }, [filteredOutlets, safePage, pageSize, isSearching]);
+
+  useEffect(() => { setCurrentPage(1); }, [search, pageSize]);
 
   const updateForm = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -189,13 +203,12 @@ export default function OutletManagementPage() {
       alternatePhoneNumber: optionalValue(form.alternatePhoneNumber),
       email: optionalValue(form.email),
       externalCode: optionalValue(form.externalCode),
-      gstNumber: optionalValue(form.gstNumber)?.toUpperCase() || null,
+      gstNumber: optionalValue(form.gstNumber) || null,
       type: form.type,
       grade: form.grade || null,
       territoryId: form.territoryId,
       address: {
-        line1: form.address.line1.trim(),
-        line2: optionalValue(form.address.line2),
+        address: form.address.address.trim(),
         area: optionalValue(form.address.area),
         city: form.address.city.trim(),
         district: optionalValue(form.address.district),
@@ -276,25 +289,25 @@ export default function OutletManagementPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   Outlet name *
-                  <input required maxLength={150} value={form.name} onChange={(event) => updateForm('name', event.target.value)}
+                  <input required maxLength={500} value={form.name} onChange={(event) => updateForm('name', event.target.value)}
                     className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   Owner name
-                  <input maxLength={100} value={form.ownerName} onChange={(event) => updateForm('ownerName', event.target.value)}
+                  <input maxLength={500} value={form.ownerName} onChange={(event) => updateForm('ownerName', event.target.value)}
                     className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   Phone number *
-                  <input required type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10}
-                    value={form.phoneNumber} onChange={(event) => updateForm('phoneNumber', event.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="10-digit mobile number" className={inputClass} />
+                  <input required type="tel" inputMode="numeric"
+                    value={form.phoneNumber} onChange={(event) => updateForm('phoneNumber', event.target.value)}
+                    placeholder="Phone number" className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   Alternate phone
-                  <input type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10}
-                    value={form.alternatePhoneNumber} onChange={(event) => updateForm('alternatePhoneNumber', event.target.value.replace(/\D/g, '').slice(0, 10))}
-                    placeholder="Optional 10-digit number" className={inputClass} />
+                  <input type="tel" inputMode="numeric"
+                    value={form.alternatePhoneNumber} onChange={(event) => updateForm('alternatePhoneNumber', event.target.value)}
+                    placeholder="Optional" className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   Email
@@ -321,8 +334,8 @@ export default function OutletManagementPage() {
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   GSTIN
-                  <input maxLength={15} value={form.gstNumber} onChange={(event) => updateForm('gstNumber', event.target.value.toUpperCase())}
-                    placeholder="15-character GSTIN" className={inputClass} />
+                  <input value={form.gstNumber} onChange={(event) => updateForm('gstNumber', event.target.value)}
+                    placeholder="GSTIN" className={inputClass} />
                 </label>
               </div>
             </section>
@@ -353,15 +366,10 @@ export default function OutletManagementPage() {
             <section className="mt-6">
               <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Address</h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  Address line 1 *
-                  <input required maxLength={200} value={form.address.line1} onChange={(event) => updateAddress('line1', event.target.value)}
-                    className={inputClass} />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  Address line 2
-                  <input maxLength={200} value={form.address.line2} onChange={(event) => updateAddress('line2', event.target.value)}
-                    className={inputClass} />
+                <label className="sm:col-span-2 lg:col-span-3 space-y-1.5 text-xs font-semibold text-slate-700">
+                  Address *
+                  <textarea required maxLength={1000} rows={2} value={form.address.address} onChange={(event) => updateAddress('address', event.target.value)}
+                    placeholder="Full address" className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   Area
@@ -387,9 +395,9 @@ export default function OutletManagementPage() {
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   PIN code *
-                  <input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} value={form.address.pinCode}
-                    onChange={(event) => updateAddress('pinCode', event.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="6-digit PIN" className={inputClass} />
+                  <input required inputMode="numeric" value={form.address.pinCode}
+                    onChange={(event) => updateAddress('pinCode', event.target.value)}
+                    placeholder="PIN code" className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   Landmark
@@ -486,7 +494,7 @@ export default function OutletManagementPage() {
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Outlets</h2>
-            <p className="text-xs text-slate-500">{outlets.length} total</p>
+            <p className="text-xs text-slate-500">{filteredOutlets.length} {search.trim() ? 'matched' : 'total'}</p>
           </div>
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search outlet, phone, territory"
             className={`${inputClass} sm:max-w-xs`} />
@@ -517,7 +525,7 @@ export default function OutletManagementPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredOutlets.map((outlet) => (
+                  {paginatedOutlets.map((outlet) => (
                     <tr key={outlet.id || outlet.outletCode} className="hover:bg-slate-50/70">
                       <td className="px-5 py-4">
                         <span className="block font-bold text-slate-900">{outlet.name || 'Unnamed outlet'}</span>
@@ -539,6 +547,38 @@ export default function OutletManagementPage() {
                 </tbody>
               </table>
             </div>
+
+            {isSearching ? (
+              <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-xs text-slate-500">
+                {filteredOutlets.length} {filteredOutlets.length === 1 ? 'result' : 'results'} found
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <span>Rows per page</span>
+                  <select value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20">
+                    {pageSizeOptions.map((size) => <option key={size} value={size}>{size}</option>)}
+                  </select>
+                  <span className="text-slate-400">
+                    {Math.min((safePage - 1) * pageSize + 1, filteredOutlets.length)}–{Math.min(safePage * pageSize, filteredOutlets.length)} of {filteredOutlets.length}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button type="button" disabled={safePage <= 1} onClick={() => setCurrentPage((p) => p - 1)}
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="min-w-[80px] text-center text-xs font-semibold text-slate-700">
+                    Page {safePage} of {totalPages}
+                  </span>
+                  <button type="button" disabled={safePage >= totalPages} onClick={() => setCurrentPage((p) => p + 1)}
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

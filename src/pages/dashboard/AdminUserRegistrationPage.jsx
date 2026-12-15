@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { employeeService } from '../../services/employeeService';
+import { territoryService } from '../../services/territoryService';
 
 const roles = [
   { value: 'NATIONAL_HEAD', label: 'National Head' },
@@ -30,7 +31,7 @@ const emptyForm = {
   email: '',
   role: 'SALES_REPRESENTATIVE',
   managerId: '',
-  territoryIds: '',
+  territoryIds: [],
 };
 
 export default function AdminUserRegistrationPage() {
@@ -38,7 +39,9 @@ export default function AdminUserRegistrationPage() {
   const currentUser = authUser?.user || authUser;
   const [form, setForm] = useState(emptyForm);
   const [managers, setManagers] = useState([]);
+  const [territories, setTerritories] = useState([]);
   const [loadingManagers, setLoadingManagers] = useState(true);
+  const [loadingTerritories, setLoadingTerritories] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [result, setResult] = useState(null);
@@ -56,6 +59,15 @@ export default function AdminUserRegistrationPage() {
         if (active) setLoadingManagers(false);
       });
 
+    territoryService.getAllTerritories()
+      .then((list) => {
+        if (active) setTerritories(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingTerritories(false);
+      });
+
     return () => {
       active = false;
     };
@@ -70,17 +82,28 @@ export default function AdminUserRegistrationPage() {
     return activeUsers.filter((user) => rolesForManager.includes(user.role));
   }, [currentUser, form.role, managers]);
 
+  const isNationalHead = form.role === 'NATIONAL_HEAD';
+
   const updateField = (field, value) => {
-    setForm((current) => ({
-      ...current,
-      [field]: value,
-      ...(field === 'role' ? { managerId: '' } : {}),
-    }));
+    setForm((current) => {
+      const updated = { ...current, [field]: value };
+      if (field === 'role') {
+        updated.managerId = '';
+        updated.territoryIds = value === 'NATIONAL_HEAD'
+          ? territories.map((t) => t.territoryId)
+          : [];
+      }
+      return updated;
+    });
     setErrorMessage('');
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!isNationalHead && form.territoryIds.length === 0) {
+      setErrorMessage('Select at least one territory.');
+      return;
+    }
     setErrorMessage('');
     setSubmitting(true);
 
@@ -92,7 +115,7 @@ export default function AdminUserRegistrationPage() {
         email: form.email.trim(),
         role: form.role,
         managerId: form.managerId,
-        territoryIds: form.territoryIds.split(',').map((id) => id.trim()).filter(Boolean),
+        territoryIds: form.territoryIds,
       });
       setResult(created);
     } catch (error) {
@@ -168,8 +191,8 @@ export default function AdminUserRegistrationPage() {
               </label>
               <label className="block">
                 <span className="mb-2 block text-xs font-bold text-slate-700">Phone number *</span>
-                <input required type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} value={form.phoneNumber}
-                  onChange={(event) => updateField('phoneNumber', event.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" className={inputClass} />
+                <input required type="tel" inputMode="numeric" value={form.phoneNumber}
+                  onChange={(event) => updateField('phoneNumber', event.target.value)} placeholder="Phone number" className={inputClass} />
               </label>
               <label className="block">
                 <span className="mb-2 block text-xs font-bold text-slate-700">Email *</span>
@@ -196,11 +219,41 @@ export default function AdminUserRegistrationPage() {
                   <span className="mt-1 block text-[11px] text-amber-700">No active manager found for this role.</span>
                 )}
               </label>
-              <label className="block sm:col-span-2">
-                <span className="mb-2 block text-xs font-bold text-slate-700">Territory IDs</span>
-                <textarea rows={2} value={form.territoryIds} onChange={(event) => updateField('territoryIds', event.target.value)}
-                  placeholder="Optional, comma-separated territory IDs" className={`${inputClass} resize-y`} />
-              </label>
+              <fieldset className="block sm:col-span-2">
+                <legend className="mb-2 block text-xs font-bold text-slate-700">
+                  Territory {!isNationalHead && '*'}{' '}
+                  {form.territoryIds.length > 0 && <span className="font-normal text-slate-400">({form.territoryIds.length} selected)</span>}
+                </legend>
+                {isNationalHead ? (
+                  <p className="text-xs text-slate-500">All territories are auto-assigned to National Head.</p>
+                ) : loadingTerritories ? (
+                  <p className="text-xs text-slate-500">Loading territories...</p>
+                ) : territories.length === 0 ? (
+                  <p className="text-xs text-amber-700">No territories found. Create a territory first.</p>
+                ) : (
+                  <div className="grid max-h-48 gap-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3 scrollbar-thin sm:grid-cols-2 lg:grid-cols-3">
+                    {territories.map((territory) => (
+                      <label key={territory.territoryId} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-white">
+                        <input type="checkbox"
+                          checked={form.territoryIds.includes(territory.territoryId)}
+                          onChange={() => {
+                            setForm((current) => {
+                              const has = current.territoryIds.includes(territory.territoryId);
+                              return {
+                                ...current,
+                                territoryIds: has
+                                  ? current.territoryIds.filter((id) => id !== territory.territoryId)
+                                  : [...current.territoryIds, territory.territoryId],
+                              };
+                            });
+                          }}
+                        />
+                        <span className="font-semibold text-slate-800">{territory.territoryName || territory.territoryId}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
             </div>
 
             <div className="flex justify-end border-t border-slate-100 pt-5">
