@@ -44,4 +44,11 @@ export const productService = {
       method: 'DELETE',
     });
   },
+
+  updateProductPrice: async (productId, priceData) => {
+    return await fetchApi(`/products/price/${encodeURIComponent(productId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(priceData),
+    });
+  },
 };

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserPlus, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X } from 'lucide-react';
+import { Filter, UserPlus, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee } from 'lucide-react';
 import gsap from 'gsap';
 
 const navItems = [
@@ -51,6 +51,7 @@ const navItems = [
       { id: 'product-brands', name: 'Brands', path: '/products/brands', icon: Tag },
       { id: 'product-categories', name: 'Categories', path: '/products/categories', icon: FolderTree },
       { id: 'product-packaging', name: 'Packaging', path: '/products/packaging', icon: Box },
+      { id: 'product-pricing', name: 'Price Management', path: '/products/pricing', icon: IndianRupee, adminOnly: true },
     ],
   },
   { id: 'schemes', name: 'Schemes', path: '/schemes', icon: Tag },

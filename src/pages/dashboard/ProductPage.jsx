@@ -191,6 +191,7 @@ export default function ProductPage() {
           onView={handleOpenViewProduct}
           onEdit={handleOpenEditProduct}
           onDelete={handleOpenDeleteProduct}
+          onPriceUpdated={fetchProducts}
         />
       </main>
 

@@ -573,7 +573,6 @@ export default function BeatManagementPage() {
                     <th className="w-[190px] px-3 sm:px-4 py-2 sm:py-2.5">Assigned users</th>
                     <th className="w-[170px] px-3 sm:px-4 py-2 sm:py-2.5">Territory / Location</th>
                     <th className="w-[190px] px-3 sm:px-4 py-2 sm:py-2.5">Schedule</th>
-                    <th className="w-[75px] px-3 sm:px-4 py-2 sm:py-2.5">Outlets</th>
                     <th className="w-[90px] px-3 sm:px-4 py-2 sm:py-2.5">Status</th>
                     <th className={`${isAdmin ? 'w-[100px]' : isSalesOfficer ? 'w-[360px]' : 'w-[270px]'} px-3 sm:px-4 py-2 sm:py-2.5 text-right`}>Actions</th>
                   </tr>
@@ -599,7 +598,6 @@ export default function BeatManagementPage() {
                         <span className="block">{beat.frequency || '—'}</span>
                         <span className="block truncate text-[11px] text-slate-400">{Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : '—'}</span>
                       </td>
-                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">{Array.isArray(beat.outletIds) ? beat.outletIds.length : 0}</td>
                       <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">{beat.beatStatus || '—'}</td>
                       <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-right">
                         {isAdmin ? (
