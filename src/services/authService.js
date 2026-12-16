@@ -85,5 +85,22 @@ export const authService = {
     }
   },
 
+  updateProfile: async (data) => {
+    return await fetchApi('/auth/me', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  uploadMedia: async (file, folder = 'PROFILE_PICTURE') => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', folder);
+    return await fetchApi('/media/upload', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
   getToken: () => localStorage.getItem('accessToken'),
 };

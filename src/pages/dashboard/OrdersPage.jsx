@@ -21,7 +21,7 @@ import { visitService } from '../../services/visitService';
 import { useGsapReveal } from '../../hooks/useGsapReveal';
 
 const orderTakerRoles = ['SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'];
-const teamOnlyViewerRoles = ['NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER'];
+const teamOnlyViewerRoles = ['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER'];
 const orderViewerRoles = [
   'ADMIN',
   'NATIONAL_HEAD',
@@ -72,6 +72,19 @@ const formatDate = (date) => {
 };
 
 const displayStatus = (status) => (status || 'UNKNOWN').replaceAll('_', ' ');
+
+const ORDER_STATUS_COLORS = {
+  DRAFT: 'bg-slate-100 text-slate-600',
+  PLACED: 'bg-blue-50 text-blue-700 border border-blue-200',
+  SUBMITTED: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+  PENDING_APPROVAL: 'bg-amber-50 text-amber-700 border border-amber-200',
+  APPROVED: 'bg-teal-50 text-teal-700 border border-teal-200',
+  PARTIALLY_FULFILLED: 'bg-cyan-50 text-cyan-700 border border-cyan-200',
+  DELIVERED: 'bg-green-50 text-green-700 border border-green-200',
+  CANCELLED: 'bg-slate-100 text-slate-500 border border-slate-200',
+  RETURNED: 'bg-orange-50 text-orange-700 border border-orange-200',
+  REJECTED: 'bg-rose-50 text-rose-600 border border-rose-200',
+};
 
 const isMongoObjectId = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value.trim());
 
@@ -636,10 +649,10 @@ export default function OrdersPage() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
-        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-1 text-xs font-semibold text-slate-400">Field dashboard</p>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Orders</h1>
+            <p className="mt-1 text-xs text-slate-500">Track and manage all orders across your team.</p>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => { loadResources(); loadOrders(); loadTeamMembers(); }} disabled={loading || listLoading || teamLoading}
@@ -871,19 +884,19 @@ export default function OrdersPage() {
           </form>
         )}
 
-        <div className="mb-4 flex flex-wrap gap-2 border-b border-slate-200">
+        <div className="mb-5 flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
           {!teamOnlyViewer && (
             <button type="button" onClick={() => { setActiveTab('my'); setTeamPath([]); setPage(0); }}
-              className={`border-b-2 px-4 py-3 text-sm font-bold transition ${
-                currentTab === 'my' ? 'border-[#0D9488] text-[#0D9488]' : 'border-transparent text-slate-500 hover:text-slate-800'
+              className={`rounded-lg px-4 py-2 text-sm font-bold transition-all ${
+                currentTab === 'my' ? 'bg-white text-[#0D9488] shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}>
               My Orders
             </button>
           )}
           {(hasTeam || teamOnlyViewer) && (
             <button type="button" onClick={() => { setActiveTab('team'); setTeamPath([]); setPage(0); setTeamPage(0); }}
-              className={`border-b-2 px-4 py-3 text-sm font-bold transition ${
-                currentTab === 'team' ? 'border-[#0D9488] text-[#0D9488]' : 'border-transparent text-slate-500 hover:text-slate-800'
+              className={`rounded-lg px-4 py-2 text-sm font-bold transition-all ${
+                currentTab === 'team' ? 'bg-white text-[#0D9488] shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}>
               Team Orders
             </button>
@@ -891,11 +904,11 @@ export default function OrdersPage() {
         </div>
 
         {currentTab === 'team' && (
-          <section className="mb-4 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 lg:p-5 shadow-sm">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <section className="mb-4 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+            <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <nav aria-label="Team breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1 text-sm">
                 <button type="button" onClick={() => returnToTeamLevel(0)}
-                  className="font-bold text-[#0D9488] hover:underline">All My Team</button>
+                  className="font-bold text-[#0D9488] hover:underline">Team</button>
                 {teamPath.map((member, index) => (
                   <span key={member.id} className="inline-flex items-center gap-1">
                     <ChevronRight className="h-4 w-4 text-slate-300" />
@@ -908,18 +921,6 @@ export default function OrdersPage() {
                   </span>
                 ))}
               </nav>
-              <label className="w-full text-xs font-bold text-slate-600 sm:max-w-xs">
-                Open a direct report
-                <select value="" onChange={(event) => {
-                  const member = teamMembers.find((item) => item.id === event.target.value);
-                  if (member) openTeamMember(member);
-                }} className={`${fieldClass} mt-1`}>
-                  <option value="">Choose team member</option>
-                  {teamMembers.map((member) => (
-                    <option key={member.id} value={member.id}>{member.fullName || member.userName} · {displayStatus(member.role)}</option>
-                  ))}
-                </select>
-              </label>
             </div>
             {teamLoading ? (
               <p className="py-6 text-center text-sm font-medium text-slate-500">Loading direct reports...</p>
@@ -928,30 +929,20 @@ export default function OrdersPage() {
                 No direct reports at this level.
               </p>
             ) : (
-              <div className="grid gap-2 sm:gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {teamMembers.map((member) => (
                   <button type="button" key={member.id} onClick={() => openTeamMember(member)}
-                    className="gsap-card rounded-xl border border-slate-200 p-3 sm:p-4 text-left transition hover:border-teal-300 hover:bg-teal-50/50">
-                    <div className="flex items-start justify-between gap-3">
+                    className="gsap-card group rounded-xl border border-slate-200 p-3 text-left transition-all hover:border-teal-300 hover:shadow-sm">
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold text-slate-800">{member.fullName || member.userName}</p>
-                        <p className="mt-1 text-xs font-semibold text-slate-500">{displayStatus(member.role)}</p>
+                        <p className="truncate text-sm font-bold text-slate-800">{member.fullName || member.userName}</p>
+                        <p className="text-[11px] font-medium text-slate-400">{displayStatus(member.role)}</p>
                       </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-teal-500 transition-colors" />
                     </div>
-                    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
-                      <div>
-                        <p className="text-[10px] font-bold uppercase text-slate-400">Orders</p>
-                        <p className="mt-1 text-sm font-extrabold text-slate-800">{member.totals?.totalOrders ?? 0}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold uppercase text-slate-400">Value</p>
-                        <p className="mt-1 truncate text-sm font-extrabold text-slate-800">{formatCurrency(member.totals?.orderValue)}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold uppercase text-slate-400">Pending</p>
-                        <p className="mt-1 truncate text-sm font-extrabold text-slate-800">{formatCurrency(member.totals?.pendingAmount)}</p>
-                      </div>
+                    <div className="flex items-center gap-3 border-t border-slate-100 pt-2.5 text-[11px]">
+                      <span className="text-slate-400">Orders <strong className="text-slate-700">{member.totals?.totalOrders ?? 0}</strong></span>
+                      <span className="text-slate-400">Value <strong className="text-slate-700">{formatCurrency(member.totals?.orderValue)}</strong></span>
                     </div>
                   </button>
                 ))}
@@ -973,82 +964,82 @@ export default function OrdersPage() {
           </section>
         )}
 
-        <form onSubmit={applyFilters} className="mb-4 grid gap-2 sm:gap-3 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:items-end">
-          <label className="text-xs font-bold text-slate-700">
-            From date
-            <input type="date" required value={dateRange.fromDate}
-              onChange={(event) => setDateRange((range) => ({ ...range, fromDate: event.target.value }))}
-              className={`${fieldClass} mt-1.5`} />
-          </label>
-          <label className="text-xs font-bold text-slate-700">
-            To date
-            <input type="date" required value={dateRange.toDate}
-              onChange={(event) => setDateRange((range) => ({ ...range, toDate: event.target.value }))}
-              className={`${fieldClass} mt-1.5`} />
-          </label>
-          <label className="text-xs font-bold text-slate-700">
-            Status
-            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}
-              className={`${fieldClass} mt-1.5`}>
-              <option value="">All statuses</option>
-              {orderStatuses.map((status) => <option key={status} value={status}>{displayStatus(status)}</option>)}
-            </select>
-          </label>
-          <label className="text-xs font-bold text-slate-700">
-            Order number
-            <input type="search" value={orderNumberFilter} onChange={(event) => setOrderNumberFilter(event.target.value)}
-              placeholder="Search order number" className={`${fieldClass} mt-1.5`} />
-          </label>
-          <button type="submit" className="rounded-xl bg-slate-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700">
-            Apply filters
-          </button>
-          <button type="button" onClick={exportOrders} disabled={exportLoading || listLoading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
-            {exportLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Export CSV
-          </button>
-          {currentTab === 'team' && teamMembers.length > 0 && (
-            <label className="text-xs font-bold text-slate-700 xl:col-span-2">
-              Member
-              <select value="" onChange={(event) => {
-                const member = teamMembers.find((item) => item.id === event.target.value);
-                if (member) openTeamMember(member);
-              }} className={`${fieldClass} mt-1.5`}>
-                <option value="">All members in this team</option>
-                {teamMembers.map((member) => (
-                  <option key={member.id} value={member.id}>{member.fullName || member.userName}</option>
-                ))}
+        <form onSubmit={applyFilters} className="mb-4 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+          <div className="flex flex-wrap items-end gap-2 sm:gap-3">
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              From
+              <input type="date" required value={dateRange.fromDate}
+                onChange={(event) => setDateRange((range) => ({ ...range, fromDate: event.target.value }))}
+                className={`${fieldClass} mt-1 !py-2`} />
+            </label>
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              To
+              <input type="date" required value={dateRange.toDate}
+                onChange={(event) => setDateRange((range) => ({ ...range, toDate: event.target.value }))}
+                className={`${fieldClass} mt-1 !py-2`} />
+            </label>
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              Status
+              <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}
+                className={`${fieldClass} mt-1 !py-2`}>
+                <option value="">All</option>
+                {orderStatuses.map((status) => <option key={status} value={status}>{displayStatus(status)}</option>)}
               </select>
             </label>
-          )}
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider min-w-[160px]">
+              Order No.
+              <input type="search" value={orderNumberFilter} onChange={(event) => setOrderNumberFilter(event.target.value)}
+                placeholder="Search..." className={`${fieldClass} mt-1 !py-2`} />
+            </label>
+            {currentTab === 'team' && teamMembers.length > 0 && (
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider min-w-[160px]">
+                Member
+                <select value="" onChange={(event) => {
+                  const member = teamMembers.find((item) => item.id === event.target.value);
+                  if (member) openTeamMember(member);
+                }} className={`${fieldClass} mt-1 !py-2`}>
+                  <option value="">All members</option>
+                  {teamMembers.map((member) => (
+                    <option key={member.id} value={member.id}>{member.fullName || member.userName}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <div className="flex gap-2 ml-auto">
+              <button type="submit" className="rounded-xl bg-[#0D9488] px-4 py-2 text-sm font-bold text-white hover:bg-[#0F766E] transition-colors">
+                Apply
+              </button>
+              <button type="button" onClick={exportOrders} disabled={exportLoading || listLoading}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 transition-colors">
+                {exportLoading ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                CSV
+              </button>
+            </div>
+          </div>
         </form>
 
-        <div ref={statsRef} className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
+        <div ref={statsRef} className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
           {[
-            { label: 'Total Orders', value: orderTotals.totalOrders ?? 0 },
-            { label: 'Order Value', value: formatCurrency(orderTotals.orderValue) },
-            { label: 'Pending', value: formatCurrency(orderTotals.pendingAmount) },
+            { label: 'Total Orders', value: orderTotals.totalOrders ?? 0, accent: 'from-[#0D9488] to-[#0F766E]' },
+            { label: 'Order Value', value: formatCurrency(orderTotals.orderValue), accent: 'from-indigo-500 to-indigo-600' },
+            { label: 'Pending', value: formatCurrency(orderTotals.pendingAmount), accent: 'from-amber-500 to-amber-600' },
           ].map((card) => (
-            <div key={card.label} className="gsap-card rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
-              <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wide text-slate-400">{card.label}</p>
-              <p className="mt-1 sm:mt-2 text-lg sm:text-xl font-extrabold text-slate-900">{card.value}</p>
+            <div key={card.label} className="gsap-card relative overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm">
+              <div className={`absolute top-0 left-0 h-1 w-full bg-gradient-to-r ${card.accent}`} />
+              <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">{card.label}</p>
+              <p className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-extrabold text-slate-900">{card.value}</p>
             </div>
           ))}
         </div>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
-            <div className="flex items-center gap-2">
-              {currentTab === 'team'
-                ? <Users className="h-5 w-5 text-[#0D9488]" />
-                : <ClipboardList className="h-5 w-5 text-[#0D9488]" />}
-              <h2 className="text-sm font-extrabold text-slate-800">
-                {listLoading ? 'Loading orders...' : `${pageInfo.totalElements} order(s)`}
-              </h2>
-            </div>
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+            <h2 className="text-sm font-bold text-slate-700">
+              {listLoading ? 'Loading...' : `${pageInfo.totalElements} order(s)`}
+            </h2>
             {pageInfo.totalPages > 0 && (
-              <span className="text-xs font-semibold text-slate-400">
-                Page {pageInfo.page + 1} of {pageInfo.totalPages}
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-500">
+                {pageInfo.page + 1} / {pageInfo.totalPages}
               </span>
             )}
           </div>
@@ -1101,7 +1092,7 @@ export default function OrdersPage() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDate(order.orderDate)}</td>
                       <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{formatCurrency(order.grandTotal)}</td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${ORDER_STATUS_COLORS[order.status] || 'bg-slate-100 text-slate-600'}`}>
                           {displayStatus(order.status)}
                         </span>
                       </td>
@@ -1112,15 +1103,16 @@ export default function OrdersPage() {
             </div>
           )}
           {pageInfo.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
-              <span>{pageInfo.totalElements} matching order(s)</span>
-              <div className="flex gap-2">
+            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-xs">
+              <span className="text-slate-400">{pageInfo.totalElements} order(s)</span>
+              <div className="flex items-center gap-1.5">
                 <button type="button" disabled={page === 0 || listLoading}
                   onClick={() => setPage((value) => Math.max(0, value - 1))}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold disabled:opacity-40">Previous</button>
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-30 transition-colors">Prev</button>
+                <span className="px-2 text-[11px] font-bold text-slate-500">{pageInfo.page + 1}/{pageInfo.totalPages}</span>
                 <button type="button" disabled={page + 1 >= pageInfo.totalPages || listLoading}
                   onClick={() => setPage((value) => value + 1)}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold disabled:opacity-40">Next</button>
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-30 transition-colors">Next</button>
               </div>
             </div>
           )}

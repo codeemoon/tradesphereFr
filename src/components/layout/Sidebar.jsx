@@ -1,10 +1,18 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserPlus, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee } from 'lucide-react';
+import { Filter, UserPlus, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users } from 'lucide-react';
 import gsap from 'gsap';
 
 const navItems = [
+  // --- Daily operations (all roles) ---
+  {
+    id: 'orders',
+    name: 'Orders',
+    path: '/orders',
+    icon: ShoppingCart,
+    roles: ['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'SALES_REPRESENTATIVE'],
+  },
   { id: 'my-beats', name: 'My Beats', path: '/my-beats', icon: MapPinned, roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR'] },
   {
     id: 'plan-visits',
@@ -13,21 +21,8 @@ const navItems = [
     icon: CalendarDays,
     roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
   },
-  {
-    id: 'orders',
-    name: 'Orders',
-    path: '/orders',
-    icon: ShoppingCart,
-    roles: [
-      'ADMIN',
-      'NATIONAL_HEAD',
-      'REGIONAL_MANAGER',
-      'AREA_MANAGER',
-      'SALES_OFFICER',
-      'SUPERVISOR',
-      'SALES_REPRESENTATIVE',
-    ],
-  },
+
+  // --- Core management ---
   { id: 'beats', name: 'Beats', path: '/beats', icon: Route, roles: ['ADMIN', 'SALES_OFFICER', 'SUPERVISOR'] },
   {
     id: 'outlets',
@@ -36,12 +31,6 @@ const navItems = [
     icon: MapPin,
     roles: ['ADMIN', 'PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
   },
-  { id: 'territories', name: 'Territories', path: '/territories', icon: Map, adminOnly: true },
-  { id: 'warehouses', name: 'Warehouses', path: '/warehouses', icon: Warehouse, adminOnly: true },
-  { id: 'distributors', name: 'Distributors', path: '/distributors', icon: Truck, adminOnly: true },
-  { id: 'visitor-attendance', name: 'Visitor Attendance', path: '/visitor-attendance', icon: ClipboardList, adminOnly: true },
-  { id: 'register-user', name: 'Register User', path: '/register-user', icon: UserPlus, adminOnly: true },
-  { id: 'bulk-upload', name: 'Bulk Upload', path: '/bulk-upload', icon: UploadCloud, adminOnly: true },
   {
     id: 'products',
     name: 'Products',
@@ -55,6 +44,17 @@ const navItems = [
     ],
   },
   { id: 'schemes', name: 'Schemes', path: '/schemes', icon: Tag },
+
+  // --- Geography & Supply chain (admin) ---
+  { id: 'territories', name: 'Territories', path: '/territories', icon: Map, adminOnly: true },
+  { id: 'distributors', name: 'Distributors', path: '/distributors', icon: Truck, adminOnly: true },
+  { id: 'warehouses', name: 'Warehouses', path: '/warehouses', icon: Warehouse, adminOnly: true },
+
+  // --- User & Admin tools ---
+  { id: 'users', name: 'Users', path: '/users', icon: Users, adminOnly: true },
+  { id: 'register-user', name: 'Register User', path: '/register-user', icon: UserPlus, adminOnly: true },
+  { id: 'visitor-attendance', name: 'Visitor Attendance', path: '/visitor-attendance', icon: ClipboardList, adminOnly: true },
+  { id: 'bulk-upload', name: 'Bulk Upload', path: '/bulk-upload', icon: UploadCloud, adminOnly: true },
 ];
 
 export default function Sidebar({ sidebarOpen, onToggleSidebar, onCloseSidebar, isMobile }) {
