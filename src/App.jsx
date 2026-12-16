@@ -20,6 +20,7 @@ import SchemesPage from './pages/dashboard/SchemesPage';
 import MdmUploadPage from './pages/dashboard/MdmUploadPage';
 import ProductPricingPage from './pages/dashboard/ProductPricingPage';
 import UsersPage from './pages/dashboard/UsersPage';
+import DashboardHomePage from './pages/dashboard/DashboardHomePage';
 import { getDefaultPath } from './routeConfig';
 
 function RequireRole({ roles, adminOnly, children }) {
@@ -61,6 +62,7 @@ function AppRoutes() {
 
       <Route element={<DashboardLayout />}>
         <Route index element={<Navigate to={defaultPath} replace />} />
+        <Route path="/dashboard" element={<RequireRole adminOnly><DashboardHomePage /></RequireRole>} />
         <Route path="/products" element={<ProductPage />} />
         <Route path="/products/brands" element={<ProductMastersPage key="BRAND" entity="BRAND" />} />
         <Route path="/products/categories" element={<ProductMastersPage key="CATEGORY" entity="CATEGORY" />} />

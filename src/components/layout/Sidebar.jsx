@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserPlus, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users } from 'lucide-react';
+import { Filter, UserPlus, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users, LayoutDashboard } from 'lucide-react';
 import gsap from 'gsap';
 
 const navItems = [
+  // --- Dashboard ---
+  { id: 'dashboard', name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, adminOnly: true },
+
   // --- Daily operations (all roles) ---
   {
     id: 'orders',

@@ -1,4 +1,5 @@
 export const TAB_TO_PATH = {
+  'Dashboard': '/dashboard',
   'My Beats': '/my-beats',
   'Plan Visits': '/plan-visits',
   'Orders': '/orders',
@@ -26,7 +27,9 @@ export function getDefaultPath(currentUser) {
   const role = currentUser?.role;
   const isFieldUser = role === 'PROMOTER' || role === 'SALES_REPRESENTATIVE';
   const canViewMyBeats = isFieldUser || role === 'SUPERVISOR';
-  return canViewMyBeats ? '/my-beats' : '/products';
+  if (canViewMyBeats) return '/my-beats';
+  if (role === 'ADMIN') return '/dashboard';
+  return '/orders';
 }
 
 export function getTabNameFromPath(pathname) {
