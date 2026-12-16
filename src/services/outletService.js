@@ -121,27 +121,25 @@ export const outletService = {
     });
   },
 
-  // PUT /api/outlets/{outletId}
+  // PUT /api/outlets/update/{outletId}
   updateOutlet: async (outletId, outletData) => {
-    return await fetchApi(`/outlets/${encodeURIComponent(outletId)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(outletData),
-    });
-  },
-
-  // PATCH /api/outlets/update/{outletId}
-  updateOutletStatus: async (outletId, outletData) => {
     return await fetchApi(`/outlets/update/${encodeURIComponent(outletId)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'PUT',
       body: JSON.stringify(outletData),
     });
   },
 
-  // DELETE /api/outlets/del/{outletId}
-  deleteOutlet: async (outletId) => {
-    return await fetchApi(`/outlets/del/${encodeURIComponent(outletId)}`, {
+  // PATCH /api/outlets/{outletId}/status
+  updateOutletStatus: async (outletId, outletData) => {
+    return await fetchApi(`/outlets/${encodeURIComponent(outletId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(outletData),
+    });
+  },
+
+  // DELETE /api/outlets/delete/{outletCode}
+  deleteOutlet: async (outletCode) => {
+    return await fetchApi(`/outlets/delete/${encodeURIComponent(outletCode)}`, {
       method: 'DELETE',
     });
   },

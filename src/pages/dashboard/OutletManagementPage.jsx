@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ChevronLeft, ChevronRight, LocateFixed, MapPin, Plus, RefreshCw, Save, Store, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Edit3, LocateFixed, MapPin, Plus, RefreshCw, Save, Store, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
 import { outletService } from '../../services/outletService';
@@ -79,6 +79,10 @@ export default function OutletManagementPage() {
   const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = useState(100);
   const [currentPage, setCurrentPage] = useState(1);
+  const [editOutlet, setEditOutlet] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [deleting, setDeleting] = useState(null);
 
   const loadData = useCallback(async () => {
     if (!canManageOutlets) return;
@@ -235,6 +239,96 @@ export default function OutletManagementPage() {
       setSaving(false);
     }
   };
+
+  const openEdit = async (outlet) => {
+    try {
+      const full = await outletService.getOutletById(outlet.id);
+      setEditOutlet(full);
+      setEditForm({
+        name: full.name || '',
+        ownerName: full.ownerName || '',
+        phoneNumber: full.phoneNumber || '',
+        alternatePhoneNumber: full.alternatePhoneNumber || '',
+        email: full.email || '',
+        gstNumber: full.gstNumber || '',
+        type: full.type || 'GENERAL_STORE',
+        grade: full.grade || '',
+        territoryId: full.territoryId || '',
+        address: {
+          address: full.address?.address || '',
+          area: full.address?.area || '',
+          city: full.address?.city || '',
+          district: full.address?.district || '',
+          state: full.address?.state || '',
+          pinCode: full.address?.pinCode || '',
+          landmark: full.address?.landmark || '',
+        },
+        location: {
+          latitude: full.location?.latitude ?? '',
+          longitude: full.location?.longitude ?? '',
+        },
+      });
+    } catch (err) {
+      toast.error(err.message || 'Unable to load outlet details.');
+    }
+  };
+
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    if (!editOutlet || !editForm) return;
+    setEditSaving(true);
+    try {
+      const payload = {
+        name: editForm.name.trim() || null,
+        ownerName: editForm.ownerName.trim() || null,
+        phoneNumber: editForm.phoneNumber.trim() || null,
+        alternatePhoneNumber: editForm.alternatePhoneNumber.trim() || null,
+        email: editForm.email.trim() || null,
+        gstNumber: editForm.gstNumber.trim() || null,
+        type: editForm.type || null,
+        grade: editForm.grade || null,
+        territoryId: editForm.territoryId || null,
+        address: {
+          address: editForm.address.address.trim(),
+          area: editForm.address.area.trim() || null,
+          city: editForm.address.city.trim(),
+          district: editForm.address.district.trim() || null,
+          state: editForm.address.state,
+          pinCode: editForm.address.pinCode.trim(),
+          landmark: editForm.address.landmark.trim() || null,
+        },
+        location: editForm.location.latitude !== '' && editForm.location.longitude !== ''
+          ? { latitude: Number(editForm.location.latitude), longitude: Number(editForm.location.longitude) }
+          : null,
+      };
+      await outletService.updateOutlet(editOutlet.id, payload);
+      toast.success('Outlet updated successfully.');
+      setEditOutlet(null);
+      setEditForm(null);
+      await loadData();
+    } catch (err) {
+      toast.error(err.message || 'Unable to update outlet.');
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleDelete = async (outlet) => {
+    if (!window.confirm(`Delete outlet "${outlet.name}" (${outlet.outletCode})? This cannot be undone.`)) return;
+    setDeleting(outlet.outletCode);
+    try {
+      await outletService.deleteOutlet(outlet.outletCode);
+      toast.success('Outlet deleted.');
+      await loadData();
+    } catch (err) {
+      toast.error(err.message || 'Unable to delete outlet.');
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  const updateEditForm = (field, value) => setEditForm((f) => ({ ...f, [field]: value }));
+  const updateEditAddress = (field, value) => setEditForm((f) => ({ ...f, address: { ...f.address, [field]: value } }));
 
   if (!canManageOutlets) {
     return (
@@ -522,6 +616,7 @@ export default function OutletManagementPage() {
                     <th className="px-5 py-3">Location</th>
                     <th className="px-5 py-3">Beat</th>
                     <th className="px-5 py-3">Status</th>
+                    {isAdmin && <th className="px-5 py-3">Actions</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -542,6 +637,20 @@ export default function OutletManagementPage() {
                       </td>
                       <td className="px-5 py-4 text-slate-700">{outlet.beatId || 'Not assigned'}</td>
                       <td className="px-5 py-4 text-slate-700">{outlet.status || '—'}</td>
+                      {isAdmin && (
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => openEdit(outlet)} title="Edit outlet"
+                              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-teal-50 hover:text-[#0D9488]">
+                              <Edit3 className="h-4 w-4" />
+                            </button>
+                            <button type="button" onClick={() => handleDelete(outlet)} disabled={deleting === outlet.outletCode} title="Delete outlet"
+                              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50">
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -582,6 +691,134 @@ export default function OutletManagementPage() {
           </div>
         )}
       </div>
+
+      {editOutlet && editForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3">
+          <form onSubmit={handleEditSubmit} className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 sm:p-7 shadow-xl scrollbar-thin">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Edit Outlet</h2>
+                <p className="text-xs text-slate-500">{editOutlet.outletCode}</p>
+              </div>
+              <button type="button" onClick={() => { setEditOutlet(null); setEditForm(null); }} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <section>
+              <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Outlet details</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Outlet name *
+                  <input required maxLength={500} value={editForm.name} onChange={(e) => updateEditForm('name', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Owner name
+                  <input maxLength={500} value={editForm.ownerName} onChange={(e) => updateEditForm('ownerName', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Phone number *
+                  <input required type="tel" value={editForm.phoneNumber} onChange={(e) => updateEditForm('phoneNumber', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Alternate phone
+                  <input type="tel" value={editForm.alternatePhoneNumber} onChange={(e) => updateEditForm('alternatePhoneNumber', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Email
+                  <input type="email" maxLength={150} value={editForm.email} onChange={(e) => updateEditForm('email', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  GSTIN
+                  <input value={editForm.gstNumber} onChange={(e) => updateEditForm('gstNumber', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Outlet type
+                  <select value={editForm.type} onChange={(e) => updateEditForm('type', e.target.value)} className={inputClass}>
+                    {outletTypes.map((t) => <option key={t} value={t}>{t.replaceAll('_', ' ')}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Grade
+                  <select value={editForm.grade} onChange={(e) => updateEditForm('grade', e.target.value)} className={inputClass}>
+                    <option value="">Not set</option>
+                    {outletGrades.map((g) => <option key={g} value={g}>Grade {g}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Territory
+                  <select value={editForm.territoryId} onChange={(e) => updateEditForm('territoryId', e.target.value)} className={inputClass}>
+                    <option value="">Select territory</option>
+                    {territories.map((t) => <option key={t.territoryId} value={t.territoryId}>{t.territoryName || t.territoryId}</option>)}
+                  </select>
+                </label>
+              </div>
+            </section>
+
+            <section className="mt-6">
+              <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Address</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="sm:col-span-2 space-y-1.5 text-xs font-semibold text-slate-700">
+                  Address *
+                  <textarea required maxLength={1000} rows={2} value={editForm.address.address} onChange={(e) => updateEditAddress('address', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Area
+                  <input maxLength={100} value={editForm.address.area} onChange={(e) => updateEditAddress('area', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  City *
+                  <input required maxLength={100} value={editForm.address.city} onChange={(e) => updateEditAddress('city', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  District
+                  <input maxLength={100} value={editForm.address.district} onChange={(e) => updateEditAddress('district', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  State *
+                  <select required value={editForm.address.state} onChange={(e) => updateEditAddress('state', e.target.value)} className={inputClass}>
+                    <option value="">Select state</option>
+                    {indianStates.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  PIN code *
+                  <input required value={editForm.address.pinCode} onChange={(e) => updateEditAddress('pinCode', e.target.value)} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Landmark
+                  <input maxLength={200} value={editForm.address.landmark} onChange={(e) => updateEditAddress('landmark', e.target.value)} className={inputClass} />
+                </label>
+              </div>
+            </section>
+
+            <section className="mt-6">
+              <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">Location</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Latitude
+                  <input type="number" min="-90" max="90" step="any" value={editForm.location.latitude}
+                    onChange={(e) => setEditForm((f) => ({ ...f, location: { ...f.location, latitude: e.target.value } }))} className={inputClass} />
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  Longitude
+                  <input type="number" min="-180" max="180" step="any" value={editForm.location.longitude}
+                    onChange={(e) => setEditForm((f) => ({ ...f, location: { ...f.location, longitude: e.target.value } }))} className={inputClass} />
+                </label>
+              </div>
+            </section>
+
+            <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4">
+              <button type="button" onClick={() => { setEditOutlet(null); setEditForm(null); }}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+              <button type="submit" disabled={editSaving}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60">
+                <Save className="h-4 w-4" /> {editSaving ? 'Saving...' : 'Update Outlet'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </main>
   );
 }

@@ -190,16 +190,16 @@ export default function LoginPage() {
                 <div className="mb-6 sm:mb-7">
                   <p className="mb-1.5 sm:mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#0D9488]">Welcome back</p>
                   <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Sign in to TradeSphere</h2>
-                  <p className="mt-1.5 sm:mt-2 text-sm text-slate-500">Sign in with your username or registered email address.</p>
+                  <p className="mt-1.5 sm:mt-2 text-sm text-slate-500">Sign in with your username.</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <label className="block">
-                    <span className="mb-2 block text-xs font-bold text-slate-700">Username or email address</span>
+                    <span className="mb-2 block text-xs font-bold text-slate-700">Username</span>
                     <div className="relative">
                       <UserRound className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input type="text" required autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
-                        placeholder="Enter username or email address"
+                        placeholder="Enter username"
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0D9488] focus:bg-white focus:ring-4 focus:ring-[#0D9488]/10" />
                     </div>
                   </label>
@@ -240,14 +240,14 @@ export default function LoginPage() {
                   </div>
                   <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#0D9488]">Account recovery</p>
                   <h2 className="text-3xl font-black tracking-tight text-slate-900">Reset your password</h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">Enter your username or mobile number. If the account is eligible, a 6-digit reset code will be sent to its registered email.</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">Enter your username. If the account is eligible, a 6-digit reset code will be sent to its registered email.</p>
                 </div>
                 <form onSubmit={handleForgotPassword} className="space-y-5">
                   <label className="block">
-                    <span className="mb-2 block text-xs font-bold text-slate-700">Username or mobile number</span>
+                    <span className="mb-2 block text-xs font-bold text-slate-700">Username</span>
                     <div className="relative">
                       <UserRound className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                      <input type="text" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Enter username or mobile number"
+                      <input type="text" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="Enter username"
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm font-medium outline-none transition focus:border-[#0D9488] focus:bg-white focus:ring-4 focus:ring-[#0D9488]/10" />
                     </div>
                   </label>

@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
+  KeyRound,
   Mail,
   Phone,
   RefreshCw,
@@ -153,6 +154,14 @@ export default function ProfilePage() {
                 You need to change your temporary password.
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={() => navigate('/change-password')}
+              className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-5 py-3 text-sm font-bold text-[#0D9488] shadow-sm transition hover:bg-teal-100"
+            >
+              <KeyRound className="h-4 w-4" /> Change Password
+            </button>
 
             <Section title="Personal information" icon={UserRound}>
               <div className="grid gap-3 sm:grid-cols-2">

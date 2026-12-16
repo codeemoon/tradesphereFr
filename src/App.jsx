@@ -14,6 +14,7 @@ import SupplyChainPage from './pages/dashboard/SupplyChainPage';
 import VisitPlanningPage from './pages/dashboard/VisitPlanningPage';
 import VisitorAttendancePage from './pages/dashboard/VisitorAttendancePage';
 import ProfilePage from './pages/dashboard/ProfilePage';
+import ChangePasswordPage from './pages/dashboard/ChangePasswordPage';
 import OrdersPage from './pages/dashboard/OrdersPage';
 import SchemesPage from './pages/dashboard/SchemesPage';
 import MdmUploadPage from './pages/dashboard/MdmUploadPage';
@@ -64,6 +65,7 @@ function AppRoutes() {
         <Route path="/products/packaging" element={<ProductMastersPage key="PACKAGING" entity="PACKAGING" />} />
         <Route path="/schemes" element={<SchemesPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/change-password" element={<ChangePasswordPage />} />
 
         <Route path="/my-beats" element={
           <RequireRole roles={['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR']}>
