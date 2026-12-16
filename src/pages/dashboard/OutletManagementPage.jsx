@@ -24,6 +24,7 @@ const outletTypes = [
   'E_COMMERCE_E_TAILERS',
 ];
 const outletGrades = ['A+', 'A', 'B+', 'B', 'C+', 'C', 'D'];
+const outletStatuses = ['ACTIVE', 'INACTIVE', 'BLOCKED', 'PENDING_APPROVAL'];
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20';
 const OutletLocationMap = lazy(() => import('../../components/outlets/OutletLocationMap'));
 const outletAccessRoles = ['ADMIN', 'PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'];
@@ -83,6 +84,9 @@ export default function OutletManagementPage() {
   const [editForm, setEditForm] = useState(null);
   const [editSaving, setEditSaving] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [statusUpdating, setStatusUpdating] = useState(null);
+  const [statusPending, setStatusPending] = useState(null);
+  const [statusRemark, setStatusRemark] = useState('');
 
   const loadData = useCallback(async () => {
     if (!canManageOutlets) return;
@@ -324,6 +328,31 @@ export default function OutletManagementPage() {
       toast.error(err.message || 'Unable to delete outlet.');
     } finally {
       setDeleting(null);
+    }
+  };
+
+  const handleStatusSelect = (outlet, newStatus) => {
+    if (newStatus === outlet.status) return;
+    setStatusPending({ outletId: outlet.id, status: newStatus });
+    setStatusRemark('');
+  };
+
+  const handleStatusConfirm = async () => {
+    if (!statusPending) return;
+    setStatusUpdating(statusPending.outletId);
+    try {
+      await outletService.updateOutletStatus(statusPending.outletId, {
+        status: statusPending.status,
+        remarks: statusRemark.trim() || null,
+      });
+      toast.success(`Status updated to ${statusPending.status.replaceAll('_', ' ')}.`);
+      setOutlets((prev) => prev.map((o) => o.id === statusPending.outletId ? { ...o, status: statusPending.status } : o));
+      setStatusPending(null);
+      setStatusRemark('');
+    } catch (err) {
+      toast.error(err.message || 'Unable to update status.');
+    } finally {
+      setStatusUpdating(null);
     }
   };
 
@@ -636,7 +665,42 @@ export default function OutletManagementPage() {
                         <span className="text-xs text-slate-400">{outlet.pinCode || '—'}</span>
                       </td>
                       <td className="px-5 py-4 text-slate-700">{outlet.beatId || 'Not assigned'}</td>
-                      <td className="px-5 py-4 text-slate-700">{outlet.status || '—'}</td>
+                      <td className="px-5 py-4 text-slate-700">
+                        {isAdmin ? (
+                          <div className="flex flex-col gap-1.5">
+                            <select
+                              value={statusPending?.outletId === outlet.id ? statusPending.status : (outlet.status || '')}
+                              disabled={statusUpdating === outlet.id}
+                              onChange={(e) => handleStatusSelect(outlet, e.target.value)}
+                              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 disabled:opacity-50"
+                            >
+                              {outletStatuses.map((s) => (
+                                <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>
+                              ))}
+                            </select>
+                            {statusPending?.outletId === outlet.id && (
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  maxLength={500}
+                                  value={statusRemark}
+                                  onChange={(e) => setStatusRemark(e.target.value)}
+                                  placeholder="Remark (optional)"
+                                  className="w-28 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-[#0D9488]"
+                                />
+                                <button type="button" onClick={handleStatusConfirm} disabled={statusUpdating === outlet.id}
+                                  className="rounded-lg bg-[#0D9488] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#0F766E] disabled:opacity-50">
+                                  {statusUpdating === outlet.id ? '...' : 'OK'}
+                                </button>
+                                <button type="button" onClick={() => setStatusPending(null)}
+                                  className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-500 hover:bg-slate-50">
+                                  ✕
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ) : (outlet.status || '—')}
+                      </td>
                       {isAdmin && (
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-2">
