@@ -1065,13 +1065,14 @@ export default function OrdersPage() {
             </div>
           ) : (
             <div className="overflow-x-auto scrollbar-thin">
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className="w-full min-w-[1050px] text-left text-sm">
                 <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Order No</th>
                     <th className="px-4 py-3">Placed By</th>
                     <th className="px-4 py-3">Reporting To</th>
                     <th className="px-4 py-3">Outlet</th>
+                    <th className="px-4 py-3">Distributor</th>
                     <th className="px-4 py-3">Date</th>
                     <th className="px-4 py-3">Amount</th>
                     <th className="px-4 py-3">Status</th>
@@ -1092,6 +1093,10 @@ export default function OrdersPage() {
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-700">{order.outletName || '—'}</p>
                         <p className="text-xs text-slate-400">{resolveOrderOutletCode(order)}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-700">{order.distributorName || '—'}</p>
+                        <p className="text-xs text-slate-400">{order.distributorId || ''}</p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDate(order.orderDate)}</td>
                       <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{formatCurrency(order.grandTotal)}</td>
