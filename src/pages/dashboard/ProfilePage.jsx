@@ -64,7 +64,7 @@ function Section({ title, icon: Icon, children }) {
 }
 
 export default function ProfilePage() {
-  const { user: authUser } = useAuth();
+  const { user: authUser, refreshUser } = useAuth();
   const currentUser = authUser?.user || authUser;
   const navigate = useNavigate();
   const [profile, setProfile] = useState(currentUser);
@@ -116,6 +116,7 @@ export default function ProfilePage() {
       await authService.updateProfile({ profileImageFileId: mediaRes.fileId });
       toast.success('Profile photo updated!');
       await loadProfile();
+      await refreshUser();
     } catch (err) {
       toast.error(err?.message || 'Failed to update profile photo.');
     } finally {

@@ -21,13 +21,25 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
+  const refreshUser = async () => {
+    try {
+      const freshProfile = await authService.getMyProfile();
+      if (freshProfile?.id) {
+        const stored = authService.getCurrentUser();
+        const updated = stored ? { ...stored, user: freshProfile } : freshProfile;
+        localStorage.setItem('user', JSON.stringify(updated));
+        setUser(updated);
+      }
+    } catch { /* silent */ }
+  };
+
   const logout = () => {
     authService.logout();
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, completePasswordChange, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, completePasswordChange, logout, loading, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -68,9 +68,14 @@ export default function Header({ activePage, sidebarOpen, onToggleSidebar, onOpe
             </span>
           </div>
 
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-[#0D9488] to-[#14B8A6] text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-teal-50">
-            {displayName.charAt(0).toUpperCase()}
-          </div>
+          {profile?.profileImageUrl ? (
+            <img src={profile.profileImageUrl} alt={displayName}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover shadow-sm ring-2 ring-teal-50" />
+          ) : (
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-[#0D9488] to-[#14B8A6] text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-teal-50">
+              {displayName.charAt(0).toUpperCase()}
+            </div>
+          )}
         </button>
       </div>
     </header>

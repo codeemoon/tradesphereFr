@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { outletService } from '../../services/outletService';
 import { supplyChainService } from '../../services/supplyChainService';
+import { indianStates } from '../../constants/indianStates';
 
 const entityConfigs = {
   WAREHOUSE: {
@@ -45,7 +46,7 @@ const entityConfigs = {
 
 const codePattern = /^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$/;
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20';
-const emptyForm = { code: '', name: '', address: '', links: [] };
+const emptyForm = { code: '', name: '', address: '', state: '', city: '', links: [] };
 
 export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
   const config = entityConfigs[entity] || entityConfigs.WAREHOUSE;
@@ -147,6 +148,8 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
         item[config.idField],
         item[config.nameField],
         item.address,
+        item.state,
+        item.city,
         ...linkLabels,
       ].some((value) => value?.toLowerCase().includes(query));
     });
@@ -182,6 +185,8 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
       code: item[config.idField] || '',
       name: item[config.nameField] || '',
       address: item.address || '',
+      state: item.state || '',
+      city: item.city || '',
       links: Array.isArray(item[config.linkField]) ? [...item[config.linkField]] : [],
     });
     setLinkSearch('');
@@ -227,6 +232,8 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
       [config.idField]: editingItem ? editingItem[config.idField] : trimmedCode,
       [config.nameField]: trimmedName,
       address: trimmedAddress,
+      state: form.state.trim(),
+      city: form.city.trim(),
       [config.linkField]: form.links,
     };
 
@@ -368,12 +375,14 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="overflow-x-auto scrollbar-thin">
-              <table className="w-full min-w-[700px] text-left text-sm">
+              <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-5 py-3">{config.singular} ID</th>
                     <th className="px-5 py-3">Name</th>
                     <th className="px-5 py-3">Address</th>
+                    <th className="px-5 py-3">State</th>
+                    <th className="px-5 py-3">City</th>
                     <th className="px-5 py-3">{config.linkLabel}</th>
                     <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
@@ -389,6 +398,8 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
                         <td className="px-5 py-4 font-mono text-xs font-bold text-slate-800">{codeValue}</td>
                         <td className="px-5 py-4 font-semibold text-slate-800">{nameValue}</td>
                         <td className="px-5 py-4 text-slate-600 max-w-xs">{item.address || '—'}</td>
+                        <td className="px-5 py-4 text-slate-600">{item.state || '—'}</td>
+                        <td className="px-5 py-4 text-slate-600">{item.city || '—'}</td>
                         <td className="px-5 py-4">
                           {links.length === 0 ? (
                             <span className="text-slate-400">—</span>
@@ -511,6 +522,32 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
                 />
               </label>
 
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5 text-xs font-bold text-slate-700">
+                  State
+                  <select
+                    value={form.state}
+                    onChange={(event) => setForm((prev) => ({ ...prev, state: event.target.value }))}
+                    className={`${inputClass} cursor-pointer`}
+                  >
+                    <option value="">Select State</option>
+                    {indianStates.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1.5 text-xs font-bold text-slate-700">
+                  City
+                  <input
+                    maxLength={100}
+                    value={form.city}
+                    onChange={(event) => setForm((prev) => ({ ...prev, city: event.target.value }))}
+                    placeholder="e.g. Mumbai"
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700">
@@ -607,6 +644,17 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
               <div>
                 <p className="text-xs font-bold uppercase text-slate-400">Address</p>
                 <p className="mt-1 text-sm text-slate-700">{viewingItem.address || '—'}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase text-slate-400">State</p>
+                  <p className="mt-1 text-sm text-slate-700">{viewingItem.state || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase text-slate-400">City</p>
+                  <p className="mt-1 text-sm text-slate-700">{viewingItem.city || '—'}</p>
+                </div>
               </div>
 
               <div>

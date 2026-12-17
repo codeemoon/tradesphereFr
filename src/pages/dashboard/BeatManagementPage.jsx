@@ -188,6 +188,8 @@ export default function BeatManagementPage() {
     ? selectedTerritory.states.map((s) => s.state).filter(Boolean)
     : [];
   const territoryStates = territoryStateNames.length > 0 ? territoryStateNames : indianStates;
+  const selectedTerritoryState = selectedTerritory?.states?.find((s) => s.state === form.state);
+  const citiesForState = selectedTerritoryState?.cities?.filter(Boolean) || [];
   const getOutletState = useCallback(
     (outlet) => (outlet.state || outlet.address?.state || outletStatesById[outlet.id] || '').trim(),
     [outletStatesById],
@@ -442,15 +444,22 @@ export default function BeatManagementPage() {
               </label>
               <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                 State
-                <select value={form.state} onChange={(event) => updateForm('state', event.target.value)} className={inputClass}>
+                <select value={form.state} onChange={(event) => { updateForm('state', event.target.value); updateForm('city', ''); }} className={inputClass}>
                   <option value="">Select state</option>
                   {territoryStates.map((state) => <option key={state} value={state}>{state}</option>)}
                 </select>
               </label>
               <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                 City
-                <input maxLength={100} value={form.city} onChange={(event) => updateForm('city', event.target.value)}
-                  placeholder="City" className={inputClass} />
+                {citiesForState.length > 0 ? (
+                  <select value={form.city} onChange={(event) => updateForm('city', event.target.value)} className={inputClass}>
+                    <option value="">Select city</option>
+                    {citiesForState.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                ) : (
+                  <input maxLength={100} value={form.city} onChange={(event) => updateForm('city', event.target.value)}
+                    placeholder="City" className={inputClass} />
+                )}
               </label>
               <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                 Frequency *

@@ -50,7 +50,6 @@ const emptyForm = () => ({
     address: '',
     area: '',
     city: '',
-    district: '',
     state: '',
     pinCode: '',
     landmark: '',
@@ -117,9 +116,10 @@ export default function OutletManagementPage() {
   }, [loadData]);
 
   const selectedTerritory = territories.find((territory) => territory.territoryId === form.territoryId);
-  const stateOptions = Array.isArray(selectedTerritory?.state) && selectedTerritory.state.length > 0
-    ? selectedTerritory.state
-    : indianStates;
+  const territoryStates = selectedTerritory?.states?.map((s) => s.state || s).filter(Boolean) || [];
+  const stateOptions = territoryStates.length > 0 ? territoryStates : indianStates;
+  const selectedTerritoryState = selectedTerritory?.states?.find((s) => (s.state || s) === form.address.state);
+  const cityOptions = selectedTerritoryState?.cities?.filter(Boolean) || [];
   const filteredOutlets = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return outlets;
@@ -219,7 +219,6 @@ export default function OutletManagementPage() {
         address: form.address.address.trim(),
         area: optionalValue(form.address.area),
         city: form.address.city.trim(),
-        district: optionalValue(form.address.district),
         state: form.address.state,
         pinCode: form.address.pinCode.trim(),
         landmark: optionalValue(form.address.landmark),
@@ -262,7 +261,6 @@ export default function OutletManagementPage() {
           address: full.address?.address || '',
           area: full.address?.area || '',
           city: full.address?.city || '',
-          district: full.address?.district || '',
           state: full.address?.state || '',
           pinCode: full.address?.pinCode || '',
           landmark: full.address?.landmark || '',
@@ -296,7 +294,6 @@ export default function OutletManagementPage() {
           address: editForm.address.address.trim(),
           area: editForm.address.area.trim() || null,
           city: editForm.address.city.trim(),
-          district: editForm.address.district.trim() || null,
           state: editForm.address.state,
           pinCode: editForm.address.pinCode.trim(),
           landmark: editForm.address.landmark.trim() || null,
@@ -495,26 +492,23 @@ export default function OutletManagementPage() {
                     placeholder="Full address" className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  Area
-                  <input maxLength={100} value={form.address.area} onChange={(event) => updateAddress('area', event.target.value)}
-                    className={inputClass} />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  City *
-                  <input required maxLength={100} value={form.address.city} onChange={(event) => updateAddress('city', event.target.value)}
-                    className={inputClass} />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  District
-                  <input maxLength={100} value={form.address.district} onChange={(event) => updateAddress('district', event.target.value)}
-                    className={inputClass} />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   State *
-                  <select required value={form.address.state} onChange={(event) => updateAddress('state', event.target.value)} className={inputClass}>
+                  <select required value={form.address.state} onChange={(event) => { updateAddress('state', event.target.value); updateAddress('city', ''); }} className={inputClass}>
                     <option value="">Select state</option>
                     {stateOptions.map((state) => <option key={state} value={state}>{state}</option>)}
                   </select>
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  City *
+                  {cityOptions.length > 0 ? (
+                    <select required value={form.address.city} onChange={(event) => updateAddress('city', event.target.value)} className={inputClass}>
+                      <option value="">Select city</option>
+                      {cityOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  ) : (
+                    <input required maxLength={100} value={form.address.city} onChange={(event) => updateAddress('city', event.target.value)}
+                      placeholder="Enter city" className={inputClass} />
+                  )}
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   PIN code *
@@ -827,23 +821,15 @@ export default function OutletManagementPage() {
                   <textarea required maxLength={1000} rows={2} value={editForm.address.address} onChange={(e) => updateEditAddress('address', e.target.value)} className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  Area
-                  <input maxLength={100} value={editForm.address.area} onChange={(e) => updateEditAddress('area', e.target.value)} className={inputClass} />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  City *
-                  <input required maxLength={100} value={editForm.address.city} onChange={(e) => updateEditAddress('city', e.target.value)} className={inputClass} />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
-                  District
-                  <input maxLength={100} value={editForm.address.district} onChange={(e) => updateEditAddress('district', e.target.value)} className={inputClass} />
-                </label>
-                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   State *
                   <select required value={editForm.address.state} onChange={(e) => updateEditAddress('state', e.target.value)} className={inputClass}>
                     <option value="">Select state</option>
                     {indianStates.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
+                </label>
+                <label className="space-y-1.5 text-xs font-semibold text-slate-700">
+                  City *
+                  <input required maxLength={100} value={editForm.address.city} onChange={(e) => updateEditAddress('city', e.target.value)} className={inputClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   PIN code *

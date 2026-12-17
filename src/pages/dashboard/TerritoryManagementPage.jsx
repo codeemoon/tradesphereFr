@@ -10,11 +10,11 @@ const normalizeTerritoryStates = (territory) => {
     return territory.states
       .map((entry) => {
         if (typeof entry === 'string') {
-          return { state: entry, districts: [] };
+          return { state: entry, cities: [] };
         }
         return {
           state: entry?.state || '',
-          districts: Array.isArray(entry?.districts) ? entry.districts.filter(Boolean) : [],
+          cities: Array.isArray(entry?.cities) ? entry.cities.filter(Boolean) : [],
         };
       })
       .filter((entry) => entry.state);
@@ -22,7 +22,7 @@ const normalizeTerritoryStates = (territory) => {
   if (Array.isArray(territory?.state) && territory.state.length > 0) {
     return territory.state
       .filter(Boolean)
-      .map((name) => ({ state: String(name), districts: [] }));
+      .map((name) => ({ state: String(name), cities: [] }));
   }
   return [];
 };
@@ -67,7 +67,7 @@ export default function TerritoryManagementPage() {
     return territories.filter((territory) => {
       const stateTexts = normalizeTerritoryStates(territory).flatMap((entry) => [
         entry.state,
-        ...entry.districts,
+        ...entry.cities,
       ]);
       return [territory.territoryId, territory.territoryName, ...stateTexts, ...(territory.city || [])]
         .some((value) => value?.toLowerCase().includes(query));
@@ -84,7 +84,7 @@ export default function TerritoryManagementPage() {
     if (!query) return selectedTerritoryStates;
     return selectedTerritoryStates.filter((entry) => (
       entry.state.toLowerCase().includes(query)
-      || entry.districts.some((district) => district.toLowerCase().includes(query))
+      || entry.cities.some((city) => city.toLowerCase().includes(query))
     ));
   }, [selectedTerritoryStates, stateSearch]);
 
@@ -133,7 +133,7 @@ export default function TerritoryManagementPage() {
                 type="search"
                 value={stateSearch}
                 onChange={(event) => setStateSearch(event.target.value)}
-                placeholder="Search state or district"
+                placeholder="Search state or city"
                 className={`${inputClass} sm:max-w-xs`}
               />
             )}
@@ -161,21 +161,21 @@ export default function TerritoryManagementPage() {
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-slate-900">{entry.state}</p>
-                      {entry.districts.length > 0 && (
+                      {entry.cities.length > 0 && (
                         <p className="text-[11px] font-semibold text-slate-400">
-                          {entry.districts.length} {entry.districts.length === 1 ? 'district' : 'districts'}
+                          {entry.cities.length} {entry.cities.length === 1 ? 'city' : 'cities'}
                         </p>
                       )}
                     </div>
                   </div>
-                  {entry.districts.length > 0 && (
+                  {entry.cities.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
-                      {entry.districts.map((district) => (
+                      {entry.cities.map((city) => (
                         <span
-                          key={district}
+                          key={city}
                           className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
                         >
-                          {district}
+                          {city}
                         </span>
                       ))}
                     </div>

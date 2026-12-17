@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserPlus, HelpCircle, LogOut, Globe, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users, LayoutDashboard } from 'lucide-react';
+import { Filter, UserPlus, HelpCircle, LogOut, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users, LayoutDashboard } from 'lucide-react';
 import gsap from 'gsap';
 
 const navItems = [
@@ -112,9 +112,7 @@ export default function Sidebar({ sidebarOpen, onToggleSidebar, onCloseSidebar, 
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800/80 px-4 py-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#0D9488]/20 border border-[#0D9488]/40 flex items-center justify-center text-[#0D9488]">
-              <Globe className="w-5 h-5 shrink-0" />
-            </div>
+            <img src="/icons/Tradesphere-mark.png" alt="TradeSphere" className="w-9 h-9 shrink-0" />
             <div>
               <h1 className="font-bold text-white tracking-tight text-base leading-tight">
                 TradeSphere
