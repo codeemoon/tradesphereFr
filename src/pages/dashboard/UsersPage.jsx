@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { Search, RefreshCw, Users, ChevronDown, Phone, Mail, Shield, User, X, Clock, Pencil, Trash2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { employeeService } from '../../services/employeeService';
+import PageHeader from '../../components/ui/PageHeader';
 
 const ROLE_LABELS = {
   ADMIN: 'Admin',
@@ -410,19 +411,16 @@ export default function UsersPage() {
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1200px]">
 
-        {/* Header */}
-        <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Users</h1>
-            <p className="mt-1 text-xs text-slate-500">
-              {users.length} user{users.length !== 1 ? 's' : ''} registered in your organization
-            </p>
-          </div>
-          <button type="button" onClick={fetchUsers} disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:border-slate-300 disabled:opacity-60">
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-          </button>
-        </div>
+        <PageHeader
+          title="Users"
+          subtitle={`${users.length} user${users.length !== 1 ? 's' : ''} registered in your organization`}
+          actions={
+            <button type="button" onClick={fetchUsers} disabled={loading}
+              className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-white/25 disabled:opacity-60">
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
+          }
+        />
 
         {/* Search + filters */}
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">

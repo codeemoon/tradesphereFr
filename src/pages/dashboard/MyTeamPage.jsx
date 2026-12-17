@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Search, RefreshCw, Users, ChevronDown, Phone, Mail, Shield, User, Clock } from 'lucide-react';
+import { Search, RefreshCw, Users, ChevronDown, ChevronRight, Phone, Mail, Shield, User, Clock, Network, List } from 'lucide-react';
 import { employeeService } from '../../services/employeeService';
+import PageHeader from '../../components/ui/PageHeader';
 
 const ROLE_LABELS = {
   ADMIN: 'Admin',
@@ -168,22 +169,151 @@ function TeamRow({ user, isExpanded, onToggle }) {
   );
 }
 
+function buildTree(members, rootManagerId) {
+  const byManager = {};
+  for (const u of members) {
+    const mid = u.managerId || '__root__';
+    if (!byManager[mid]) byManager[mid] = [];
+    byManager[mid].push(u);
+  }
+  for (const key of Object.keys(byManager)) {
+    byManager[key].sort((a, b) => {
+      const ai = ROLE_ORDER.indexOf(a.role);
+      const bi = ROLE_ORDER.indexOf(b.role);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
+  }
+  return byManager;
+}
+
+const DEPTH_COLORS = [
+  'border-teal-200 bg-white',
+  'border-slate-200 bg-slate-50/50',
+  'border-slate-200 bg-slate-50/30',
+  'border-slate-100 bg-white',
+];
+
+function HierarchyCard({ user, childrenMap, depth, expandedId, setExpandedId, collapsedBranches, toggleBranch }) {
+  const uid = user.id || user.userName;
+  const children = childrenMap[user.id] || [];
+  const hasChildren = children.length > 0;
+  const isBranchOpen = !collapsedBranches.has(uid);
+  const contentRef = useRef(null);
+  const [height, setHeight] = useState(0);
+  const isExpanded = expandedId === uid;
+
+  useEffect(() => {
+    if (contentRef.current) setHeight(isExpanded ? contentRef.current.scrollHeight : 0);
+  }, [isExpanded]);
+
+  const cardStyle = DEPTH_COLORS[Math.min(depth, DEPTH_COLORS.length - 1)];
+
+  return (
+    <div className={`rounded-xl border ${cardStyle} shadow-sm overflow-hidden`}>
+      {/* Card header — user info */}
+      <div className="flex items-center gap-3 px-4 py-3 cursor-pointer" onClick={() => setExpandedId(isExpanded ? null : uid)}>
+        <UserAvatar user={user} />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-sm font-semibold text-slate-900 truncate">{user.fullName || '—'}</p>
+            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_COLORS[user.status] || 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[user.status] || 'bg-slate-400'}`} />
+              {user.status || '—'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+              <span className={`h-1.5 w-1.5 rounded-full ${ROLE_DOT[user.role] || 'bg-slate-400'}`} />
+              {ROLE_LABELS[user.role] || user.role}
+            </span>
+            {user.email && <span className="text-[11px] text-slate-400 truncate hidden sm:inline">· {user.email}</span>}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {hasChildren && (
+            <span className="text-[10px] font-bold text-teal-600 bg-teal-50 rounded-full px-2 py-0.5">
+              {children.length} {children.length === 1 ? 'report' : 'reports'}
+            </span>
+          )}
+          <div className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all duration-300 ${isExpanded ? 'bg-[#0D9488] text-white rotate-180' : 'bg-slate-100 text-slate-400'}`}>
+            <ChevronDown className="h-3.5 w-3.5" />
+          </div>
+        </div>
+      </div>
+
+      {/* Expanded details */}
+      <div className="overflow-hidden transition-all duration-300 ease-in-out" style={{ maxHeight: height }}>
+        <div ref={contentRef}>
+          <ExpandedDetails user={user} />
+        </div>
+      </div>
+
+      {/* Nested children cards */}
+      {hasChildren && (
+        <div className="border-t border-slate-100">
+          <button type="button" onClick={(e) => { e.stopPropagation(); toggleBranch(uid); }}
+            className="w-full flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 transition-colors">
+            <div className={`transition-transform duration-200 ${isBranchOpen ? 'rotate-0' : '-rotate-90'}`}>
+              <ChevronDown className="h-3.5 w-3.5 text-[#0D9488]" />
+            </div>
+            {isBranchOpen ? 'Hide' : 'Show'} {children.length} direct {children.length === 1 ? 'report' : 'reports'}
+          </button>
+
+          {isBranchOpen && (
+            <div className="px-3 pb-3 space-y-2">
+              {children.map((child) => (
+                <HierarchyCard
+                  key={child.id || child.userName}
+                  user={child}
+                  childrenMap={childrenMap}
+                  depth={depth + 1}
+                  expandedId={expandedId}
+                  setExpandedId={setExpandedId}
+                  collapsedBranches={collapsedBranches}
+                  toggleBranch={toggleBranch}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MyTeamPage() {
   const [members, setMembers] = useState([]);
+  const [hierarchyMembers, setHierarchyMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [expandedId, setExpandedId] = useState(null);
+  const [viewMode, setViewMode] = useState('list');
+  const [collapsedBranches, setCollapsedBranches] = useState(new Set());
+
+  const toggleBranch = (uid) => {
+    setCollapsedBranches((prev) => {
+      const next = new Set(prev);
+      if (next.has(uid)) next.delete(uid);
+      else next.add(uid);
+      return next;
+    });
+  };
 
   const fetchTeam = async () => {
     setLoading(true);
     try {
-      const list = await employeeService.getMyTeam();
-      setMembers(Array.isArray(list) ? list : []);
+      const [directList, hierarchyList] = await Promise.all([
+        employeeService.getMyTeam(),
+        employeeService.getMyTeamHierarchy(),
+      ]);
+      setMembers(Array.isArray(directList) ? directList : []);
+      setHierarchyMembers(Array.isArray(hierarchyList) ? hierarchyList : []);
     } catch (err) {
       toast.error(err.message || 'Unable to load team members.');
       setMembers([]);
+      setHierarchyMembers([]);
     } finally {
       setLoading(false);
     }
@@ -191,18 +321,20 @@ export default function MyTeamPage() {
 
   useEffect(() => { fetchTeam(); }, []);
 
+  const activeMembers = viewMode === 'hierarchy' ? hierarchyMembers : members;
+
   const roles = useMemo(() => {
-    const set = new Set(members.map((u) => u.role).filter(Boolean));
+    const set = new Set(activeMembers.map((u) => u.role).filter(Boolean));
     return ['ALL', ...Array.from(set).sort()];
-  }, [members]);
+  }, [activeMembers]);
 
   const statuses = useMemo(() => {
-    const set = new Set(members.map((u) => u.status).filter(Boolean));
+    const set = new Set(activeMembers.map((u) => u.status).filter(Boolean));
     return ['ALL', ...Array.from(set).sort()];
-  }, [members]);
+  }, [activeMembers]);
 
   const filtered = useMemo(() => {
-    let list = members;
+    let list = activeMembers;
     if (roleFilter !== 'ALL') list = list.filter((u) => u.role === roleFilter);
     if (statusFilter !== 'ALL') list = list.filter((u) => u.status === statusFilter);
     const q = search.toLowerCase().trim();
@@ -217,25 +349,49 @@ export default function MyTeamPage() {
       return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
     });
     return list;
-  }, [members, search, roleFilter, statusFilter]);
+  }, [activeMembers, search, roleFilter, statusFilter]);
+
+  const childrenMap = useMemo(() => buildTree(hierarchyMembers), [hierarchyMembers]);
+
+  const directReportIds = useMemo(() => new Set(members.map((u) => u.id)), [members]);
+
+  const treeRoots = useMemo(() => {
+    let roots = hierarchyMembers.filter((u) => directReportIds.has(u.id));
+    if (roots.length === 0) roots = hierarchyMembers.filter((u) => !hierarchyMembers.some((o) => o.id === u.managerId));
+    roots.sort((a, b) => {
+      const ai = ROLE_ORDER.indexOf(a.role);
+      const bi = ROLE_ORDER.indexOf(b.role);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
+    return roots;
+  }, [hierarchyMembers, directReportIds]);
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1200px]">
 
-        {/* Header */}
-        <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">My Team</h1>
-            <p className="mt-1 text-xs text-slate-500">
-              {members.length} member{members.length !== 1 ? 's' : ''} in your team
-            </p>
-          </div>
-          <button type="button" onClick={fetchTeam} disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:border-slate-300 disabled:opacity-60">
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-          </button>
-        </div>
+        <PageHeader
+          title="My Team"
+          subtitle={`${activeMembers.length} member${activeMembers.length !== 1 ? 's' : ''} in your ${viewMode === 'hierarchy' ? 'hierarchy' : 'team'}`}
+          actions={
+            <div className="flex items-center gap-2">
+              <div className="flex rounded-xl bg-white/10 border border-white/20 p-0.5">
+                <button type="button" onClick={() => setViewMode('list')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${viewMode === 'list' ? 'bg-white text-[#0D9488] shadow-sm' : 'text-white/80 hover:text-white hover:bg-white/10'}`}>
+                  <List className="h-3.5 w-3.5" /> Direct
+                </button>
+                <button type="button" onClick={() => setViewMode('hierarchy')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${viewMode === 'hierarchy' ? 'bg-white text-[#0D9488] shadow-sm' : 'text-white/80 hover:text-white hover:bg-white/10'}`}>
+                  <Network className="h-3.5 w-3.5" /> Hierarchy
+                </button>
+              </div>
+              <button type="button" onClick={fetchTeam} disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-white/25 disabled:opacity-60">
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+              </button>
+            </div>
+          }
+        />
 
         {/* Search + filters */}
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -271,6 +427,33 @@ export default function MyTeamPage() {
             <div className="mx-auto mb-3 h-9 w-9 rounded-full border-[3px] border-[#0D9488] border-t-transparent animate-spin" />
             <p className="text-sm font-semibold text-slate-500">Loading team...</p>
           </div>
+        ) : viewMode === 'hierarchy' && !search && roleFilter === 'ALL' && statusFilter === 'ALL' ? (
+          /* Tree view — only when no filters active */
+          hierarchyMembers.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center">
+              <Network className="mx-auto mb-3 h-10 w-10 text-slate-200" />
+              <p className="text-sm font-bold text-slate-700">No team hierarchy found</p>
+              <p className="mt-1 text-xs text-slate-400">Your team hierarchy will appear here.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {treeRoots.map((user) => (
+                <HierarchyCard
+                  key={user.id || user.userName}
+                  user={user}
+                  childrenMap={childrenMap}
+                  depth={0}
+                  expandedId={expandedId}
+                  setExpandedId={setExpandedId}
+                  collapsedBranches={collapsedBranches}
+                  toggleBranch={toggleBranch}
+                />
+              ))}
+              <p className="text-center text-xs font-medium text-slate-400 pt-2">
+                {hierarchyMembers.length} member{hierarchyMembers.length !== 1 ? 's' : ''} across your hierarchy
+              </p>
+            </div>
+          )
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center">
             <Users className="mx-auto mb-3 h-10 w-10 text-slate-200" />
@@ -304,7 +487,7 @@ export default function MyTeamPage() {
 
             {/* Footer */}
             <div className="border-t border-slate-100 bg-slate-50/60 px-6 py-3 text-xs font-medium text-slate-400">
-              Showing {filtered.length} of {members.length} member{members.length !== 1 ? 's' : ''}
+              Showing {filtered.length} of {activeMembers.length} member{activeMembers.length !== 1 ? 's' : ''}
             </div>
           </div>
         )}

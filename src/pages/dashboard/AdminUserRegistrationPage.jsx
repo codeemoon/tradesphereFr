@@ -3,6 +3,7 @@ import { AlertCircle, Loader2, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { employeeService } from '../../services/employeeService';
 import { territoryService } from '../../services/territoryService';
+import PageHeader from '../../components/ui/PageHeader';
 
 const roles = [
   { value: 'NATIONAL_HEAD', label: 'National Head' },
@@ -130,19 +131,7 @@ export default function AdminUserRegistrationPage() {
   return (
     <main className="flex-1 min-h-0 w-full overflow-y-auto px-3 py-4 sm:px-5 sm:py-6 lg:px-8 lg:py-8 scrollbar-thin">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-400">
-          <span>Admin</span>
-          <span>&gt;</span>
-          <span className="text-slate-700">Register User</span>
-        </div>
-        <div className="mb-7 flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0D9488]/10 text-[#0D9488]">
-            <UserPlus className="h-5 w-5" />
-          </div>
-          <div className="flex items-center">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Register User</h1>
-          </div>
-        </div>
+        <PageHeader title="Register User" />
 
         {result ? (
           <section className="rounded-2xl border border-emerald-200 bg-white p-3 sm:p-5 lg:p-8 shadow-sm">

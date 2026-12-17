@@ -17,6 +17,7 @@ import { useAuth } from '../../context/AuthContext';
 import { schemeService } from '../../services/schemeService';
 import { productService } from '../../services/productService';
 import { useGsapReveal } from '../../hooks/useGsapReveal';
+import PageHeader from '../../components/ui/PageHeader';
 
 const schemeTypes = [
   'DISCOUNT',
@@ -316,35 +317,23 @@ export default function SchemesPage() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
-        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="mb-1 text-xs font-semibold text-slate-400">Catalogue & promotions</p>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">
-              Schemes
-            </h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={loadData}
-              disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={openCreateForm}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#0F766E]"
-              >
-                <Plus className="h-4 w-4" />
-                New scheme
+        <PageHeader
+          title="Schemes"
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={loadData} disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-60">
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
               </button>
-            )}
-          </div>
-        </div>
+              {isAdmin && (
+                <button type="button" onClick={openCreateForm}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#0D9488] shadow-sm hover:bg-white/90">
+                  <Plus className="h-4 w-4" /> New scheme
+                </button>
+              )}
+            </div>
+          }
+        />
 
         <div className="mb-4 sm:mb-6 grid grid-cols-3 gap-2 sm:gap-3">
           <div className="rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">

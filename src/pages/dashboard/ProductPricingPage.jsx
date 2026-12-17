@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { IndianRupee, History, X, Search, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { productService } from '../../services/productService';
+import PageHeader from '../../components/ui/PageHeader';
 
 const formatDate = (date) => {
   if (!date) return '—';
@@ -111,22 +112,16 @@ export default function ProductPricingPage() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1 sm:mb-2">
-          <span>Products</span>
-          <span>&gt;</span>
-          <span className="text-slate-700">Price Management</span>
-        </div>
-
-        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Price Management</h1>
-            <p className="mt-1 text-xs text-slate-500">Update product prices and view price change history.</p>
-          </div>
-          <button type="button" onClick={fetchProducts} disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-          </button>
-        </div>
+        <PageHeader
+          title="Price Management"
+          subtitle="Update product prices and view price change history."
+          actions={
+            <button type="button" onClick={fetchProducts} disabled={loading}
+              className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-60">
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
+          }
+        />
 
         <div className="mb-4 relative sm:max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

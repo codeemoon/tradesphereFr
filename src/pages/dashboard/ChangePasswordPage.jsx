@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Eye, EyeOff, KeyRound, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import PageHeader from '../../components/ui/PageHeader';
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,64}$/;
 
@@ -80,15 +81,16 @@ export default function ChangePasswordPage() {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-lg">
-        <div className="mb-5">
-          <button
-            type="button"
-            onClick={() => navigate('/profile')}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-4 w-4" /> Back to Profile
-          </button>
-        </div>
+        <PageHeader
+          title="Change Password"
+          subtitle="After changing, all your sessions will be signed out and you will be signed in with the new password."
+          actions={
+            <button type="button" onClick={() => navigate('/profile')}
+              className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-white/25">
+              <ArrowLeft className="h-4 w-4" /> Back to Profile
+            </button>
+          }
+        />
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
           <div className="mb-6 flex items-center gap-3">
@@ -96,10 +98,7 @@ export default function ChangePasswordPage() {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold text-slate-900">Change Password</h1>
-              <p className="text-xs font-medium text-slate-500">
-                After changing, all your sessions will be signed out and you will be signed in with the new password.
-              </p>
+              <p className="text-sm font-bold text-slate-700">Enter your credentials below</p>
             </div>
           </div>
 

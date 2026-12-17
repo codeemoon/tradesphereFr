@@ -9,6 +9,7 @@ import ProductDeleteConfirmModal from '../../components/products/ProductDeleteCo
 import ProductViewModal from '../../components/products/ProductViewModal';
 import { PlusSquare } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import PageHeader from '../../components/ui/PageHeader';
 
 export default function ProductPage() {
   const { user: authUser } = useAuth();
@@ -157,21 +158,17 @@ export default function ProductPage() {
           <span className="text-slate-700">Products</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-          <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">Product Catalog</h1>
-          </div>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={handleOpenAddProduct}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2 text-xs font-bold text-white shadow-md transition hover:bg-[#0F766E]"
-            >
-              <PlusSquare className="h-4 w-4" />
-              Add Product
-            </button>
-          )}
-        </div>
+        <PageHeader
+          title="Product Catalog"
+          actions={
+            isAdmin ? (
+              <button type="button" onClick={handleOpenAddProduct}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#0D9488] shadow-sm hover:bg-white/90">
+                <PlusSquare className="h-4 w-4" /> Add Product
+              </button>
+            ) : null
+          }
+        />
 
         <ProductFilterBar
           searchTerm={searchTerm}

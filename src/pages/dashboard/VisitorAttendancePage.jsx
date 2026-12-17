@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, RefreshCw } from 'lucide-react';
 import { visitService } from '../../services/visitService';
+import PageHeader from '../../components/ui/PageHeader';
 
 const getTodayInIndia = () => new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata',
@@ -96,21 +97,15 @@ export default function VisitorAttendancePage() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1500px]">
-        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="mb-1 sm:mb-2 text-xs font-semibold text-slate-400">Admin dashboard</p>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Visitor Attendance</h1>
-          </div>
-          <button
-            type="button"
-            onClick={loadAttendance}
-            disabled={loading}
-            className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60 sm:self-auto"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-        </div>
+        <PageHeader
+          title="Visitor Attendance"
+          actions={
+            <button type="button" onClick={loadAttendance} disabled={loading}
+              className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-60">
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
+          }
+        />
 
         <form onSubmit={applyFilters} className="mb-4 sm:mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
           <label className="block text-xs font-bold text-slate-700">

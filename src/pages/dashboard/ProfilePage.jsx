@@ -20,6 +20,7 @@ import {
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
+import PageHeader from '../../components/ui/PageHeader';
 
 const formatLabel = (value) => value
   ? value.toLowerCase().split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
@@ -177,16 +178,21 @@ export default function ProfilePage() {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1100px]">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <button type="button" onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-            <ArrowLeft className="h-4 w-4" /> Back
-          </button>
-          <button type="button" onClick={loadProfile} disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60">
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-          </button>
-        </div>
+        <PageHeader
+          title="My Profile"
+          actions={
+            <div className="flex gap-2">
+              <button type="button" onClick={() => navigate(-1)}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-white/25">
+                <ArrowLeft className="h-4 w-4" /> Back
+              </button>
+              <button type="button" onClick={loadProfile} disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-60">
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+              </button>
+            </div>
+          }
+        />
 
         <header className="mb-5 rounded-2xl border border-teal-100 bg-white shadow-sm">
           <div className="h-24 rounded-t-2xl bg-gradient-to-r from-[#0D9488] via-teal-500 to-cyan-400" />

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { productMasterService } from '../../services/productMasterService';
+import PageHeader from '../../components/ui/PageHeader';
 
 const entityConfigs = {
   BRAND: {
@@ -234,43 +235,23 @@ export default function ProductMastersPage({ entity = 'BRAND' }) {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
-        <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-400">
-          <span>Products</span>
-          <span>&gt;</span>
-          <span className="text-slate-700">{config.plural}</span>
-        </div>
-
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0D9488]">
-              <Icon className="h-5 w-5" />
-            </div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">
-              {config.plural}
-            </h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={loadItems}
-              disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-            {canManage && (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#0F766E]"
-              >
-                <Plus className="h-4 w-4" />
-                Add {config.singular}
+        <PageHeader
+          title={config.plural}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={loadItems} disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-60">
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
               </button>
-            )}
-          </div>
-        </div>
+              {canManage && (
+                <button type="button" onClick={openCreateModal}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#0D9488] shadow-sm hover:bg-white/90">
+                  <Plus className="h-4 w-4" /> Add {config.singular}
+                </button>
+              )}
+            </div>
+          }
+        />
 
         <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs font-semibold text-slate-500">

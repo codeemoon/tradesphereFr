@@ -92,6 +92,13 @@ export const employeeService = {
     return list.map(mapUserToEmployee);
   },
 
+  // Get full team hierarchy: GET /api/users/team/hierarchy
+  getMyTeamHierarchy: async () => {
+    const list = await fetchApi('/users/team/hierarchy');
+    if (!Array.isArray(list)) return [];
+    return list.map(mapUserToEmployee);
+  },
+
   // Update user status: PATCH /api/users/{userId}/status
   updateUserStatus: async (userId, status, remarks) => {
     return await fetchApi(`/users/${encodeURIComponent(userId)}/status`, {

@@ -21,6 +21,7 @@ import {
 } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { dashboardService } from '../../services/dashboardService';
+import PageHeader from '../../components/ui/PageHeader';
 
 const TEAL = '#0D9488';
 const CHART_COLORS = ['#0D9488', '#6366F1', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#10B981', '#3B82F6', '#F97316', '#06B6D4'];
@@ -277,37 +278,33 @@ export default function DashboardHomePage() {
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-      {/* Header */}
-      <div className="border-b border-slate-200 bg-white/80 backdrop-blur-sm sticky top-0 z-10 px-4 py-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-extrabold text-slate-900">Dashboard</h1>
-            <p className="text-xs text-slate-500">Welcome back, {currentUser?.fullName || currentUser?.userName}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <select
-                value={range}
-                onChange={(e) => setRange(e.target.value)}
-                className="appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-sm focus:border-teal-400 focus:outline-none focus:ring-1 focus:ring-teal-400"
-              >
-                {RANGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            </div>
-            <button
-              onClick={loadData}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm hover:bg-slate-50 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-          </div>
-        </div>
-      </div>
-
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        <PageHeader
+          title="Dashboard"
+          subtitle={`Welcome back, ${currentUser?.fullName || currentUser?.userName}`}
+          actions={
+            <>
+              <div className="relative">
+                <select
+                  value={range}
+                  onChange={(e) => setRange(e.target.value)}
+                  className="appearance-none rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 py-2 pl-3 pr-8 text-xs font-semibold text-white shadow-sm focus:outline-none"
+                >
+                  {RANGE_OPTIONS.map((o) => <option key={o.value} value={o.value} className="text-slate-900">{o.label}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/60" />
+              </div>
+              <button
+                onClick={loadData}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </>
+          }
+        />
         {/* KPI Cards */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
           <KpiCard title="Total Orders" value={formatNum(orderTotals?.totalOrders ?? orders.length)} icon={ShoppingCart} color="#0D9488" />

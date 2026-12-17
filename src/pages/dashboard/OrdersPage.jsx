@@ -19,6 +19,7 @@ import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { visitService } from '../../services/visitService';
 import { useGsapReveal } from '../../hooks/useGsapReveal';
+import PageHeader from '../../components/ui/PageHeader';
 
 const orderTakerRoles = ['SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'];
 const teamOnlyViewerRoles = ['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER'];
@@ -649,24 +650,24 @@ export default function OrdersPage() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
-        <div className="mb-5 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-900">Orders</h1>
-            <p className="mt-1 text-xs text-slate-500">Track and manage all orders across your team.</p>
-          </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => { loadResources(); loadOrders(); loadTeamMembers(); }} disabled={loading || listLoading || teamLoading}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
-              <RefreshCw className={`h-4 w-4 ${loading || listLoading ? 'animate-spin' : ''}`} /> Refresh
-            </button>
-            {canCreateOrders && !showOrderForm && (
-              <button type="button" onClick={() => { setShowOrderForm(true); setFeedback(null); setNotice(''); }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#0F766E]">
-                <Plus className="h-4 w-4" /> New order
+        <PageHeader
+          title="Orders"
+          subtitle="Track and manage all orders across your team."
+          actions={
+            <div className="flex gap-2">
+              <button type="button" onClick={() => { loadResources(); loadOrders(); loadTeamMembers(); }} disabled={loading || listLoading || teamLoading}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-60">
+                <RefreshCw className={`h-4 w-4 ${loading || listLoading ? 'animate-spin' : ''}`} /> Refresh
               </button>
-            )}
-          </div>
-        </div>
+              {canCreateOrders && !showOrderForm && (
+                <button type="button" onClick={() => { setShowOrderForm(true); setFeedback(null); setNotice(''); }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#0D9488] shadow-sm hover:bg-white/90">
+                  <Plus className="h-4 w-4" /> New order
+                </button>
+              )}
+            </div>
+          }
+        />
 
         {error && (
           <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">

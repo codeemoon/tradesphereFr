@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Eye, MapPinned, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import PageHeader from '../../components/ui/PageHeader';
 import { beatService } from '../../services/beatService';
 import { outletService } from '../../services/outletService';
 import { indianStates } from '../../constants/indianStates';
@@ -381,26 +382,23 @@ export default function BeatManagementPage() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 lg:p-5">
       <div className="w-full">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="mb-2 text-xs font-semibold text-slate-400">{isAdmin ? 'Admin' : 'Team management'}</p>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-              {isAdmin ? 'Beat Management' : 'Assign Beats'}
-            </h1>
-          </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={loadPageData} disabled={loading}
-              className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-            </button>
-            {isAdmin && !formOpen && (
-              <button type="button" onClick={openCreateForm}
-                className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-[#0D9488] px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-[#0F766E]">
-                <Plus className="h-4 w-4" /> Create Beat
+        <PageHeader
+          title={isAdmin ? 'Beat Management' : 'Assign Beats'}
+          actions={
+            <div className="flex gap-2">
+              <button type="button" onClick={loadPageData} disabled={loading}
+                className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-60">
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
               </button>
-            )}
-          </div>
-        </div>
+              {isAdmin && !formOpen && (
+                <button type="button" onClick={openCreateForm}
+                  className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-white px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold text-[#0D9488] shadow-sm hover:bg-white/90">
+                  <Plus className="h-4 w-4" /> Create Beat
+                </button>
+              )}
+            </div>
+          }
+        />
 
         {pageError && (
           <div role="alert" className="mb-4 sm:mb-5 flex items-center justify-between gap-3 sm:gap-4 rounded-xl border border-rose-200 bg-rose-50 p-3 sm:p-4 text-xs sm:text-sm font-medium text-rose-700">
