@@ -4,7 +4,6 @@ import { ChevronLeft, ChevronRight, Edit3, LocateFixed, MapPin, Plus, RefreshCw,
 import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
 import { outletService } from '../../services/outletService';
-import { indianStates } from '../../constants/indianStates';
 
 const outletTypes = [
   'MODERN_TRADE',
@@ -117,7 +116,7 @@ export default function OutletManagementPage() {
 
   const selectedTerritory = territories.find((territory) => territory.territoryId === form.territoryId);
   const territoryStates = selectedTerritory?.states?.map((s) => s.state || s).filter(Boolean) || [];
-  const stateOptions = territoryStates.length > 0 ? territoryStates : indianStates;
+  const stateOptions = territoryStates;
   const selectedTerritoryState = selectedTerritory?.states?.find((s) => (s.state || s) === form.address.state);
   const cityOptions = selectedTerritoryState?.cities?.filter(Boolean) || [];
   const filteredOutlets = useMemo(() => {
@@ -355,6 +354,11 @@ export default function OutletManagementPage() {
 
   const updateEditForm = (field, value) => setEditForm((f) => ({ ...f, [field]: value }));
   const updateEditAddress = (field, value) => setEditForm((f) => ({ ...f, address: { ...f.address, [field]: value } }));
+
+  const editSelectedTerritory = editForm ? territories.find((t) => t.territoryId === editForm.territoryId) : null;
+  const editTerritoryStates = editSelectedTerritory?.states?.map((s) => s.state || s).filter(Boolean) || [];
+  const editSelectedState = editSelectedTerritory?.states?.find((s) => (s.state || s) === editForm?.address?.state);
+  const editCityOptions = editSelectedState?.cities?.filter(Boolean) || [];
 
   if (!canManageOutlets) {
     return (
@@ -805,7 +809,9 @@ export default function OutletManagementPage() {
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   Territory
-                  <select value={editForm.territoryId} onChange={(e) => updateEditForm('territoryId', e.target.value)} className={inputClass}>
+                  <select value={editForm.territoryId} onChange={(e) => {
+                    setEditForm((f) => ({ ...f, territoryId: e.target.value, address: { ...f.address, state: '', city: '' } }));
+                  }} className={inputClass}>
                     <option value="">Select territory</option>
                     {territories.map((t) => <option key={t.territoryId} value={t.territoryId}>{t.territoryName || t.territoryId}</option>)}
                   </select>
@@ -822,14 +828,24 @@ export default function OutletManagementPage() {
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   State *
-                  <select required value={editForm.address.state} onChange={(e) => updateEditAddress('state', e.target.value)} className={inputClass}>
-                    <option value="">Select state</option>
-                    {indianStates.map((s) => <option key={s} value={s}>{s}</option>)}
+                  <select required value={editForm.address.state} onChange={(e) => {
+                    setEditForm((f) => ({ ...f, address: { ...f.address, state: e.target.value, city: '' } }));
+                  }} className={inputClass} disabled={!editForm.territoryId}>
+                    <option value="">{editForm.territoryId ? 'Select state' : 'Select territory first'}</option>
+                    {editTerritoryStates.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   City *
-                  <input required maxLength={100} value={editForm.address.city} onChange={(e) => updateEditAddress('city', e.target.value)} className={inputClass} />
+                  {editCityOptions.length > 0 ? (
+                    <select required value={editForm.address.city} onChange={(e) => updateEditAddress('city', e.target.value)} className={inputClass} disabled={!editForm.address.state}>
+                      <option value="">{editForm.address.state ? 'Select city' : 'Select state first'}</option>
+                      {editCityOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  ) : (
+                    <input required maxLength={100} value={editForm.address.city} onChange={(e) => updateEditAddress('city', e.target.value)}
+                      placeholder={editForm.address.state ? 'Enter city' : 'Select state first'} className={inputClass} disabled={!editForm.address.state} />
+                  )}
                 </label>
                 <label className="space-y-1.5 text-xs font-semibold text-slate-700">
                   PIN code *
