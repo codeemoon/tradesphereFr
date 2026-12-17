@@ -54,6 +54,7 @@ const navItems = [
   { id: 'warehouses', name: 'Warehouses', path: '/warehouses', icon: Warehouse, adminOnly: true },
 
   // --- User & Admin tools ---
+  { id: 'my-team', name: 'My Team', path: '/my-team', icon: Users, roles: ['NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR'] },
   { id: 'users', name: 'Users', path: '/users', icon: Users, adminOnly: true },
   { id: 'register-user', name: 'Register User', path: '/register-user', icon: UserPlus, adminOnly: true },
   { id: 'visitor-attendance', name: 'Visitor Attendance', path: '/visitor-attendance', icon: ClipboardList, adminOnly: true },

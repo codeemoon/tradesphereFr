@@ -197,15 +197,15 @@ function UserRow({ user, isExpanded, onToggle, onStatusChange, isAdmin, onEdit, 
   return (
     <div className={`transition-colors duration-200 ${isExpanded ? 'bg-white' : 'hover:bg-slate-50/60'}`}>
       {/* Collapsed row */}
-      <div className="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5">
+      <div className="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 cursor-pointer" onClick={onToggle}>
         <UserAvatar user={user} />
 
         <div className="flex-1 min-w-0 grid grid-cols-[1fr_auto] sm:grid-cols-[1.5fr_1fr_1fr] items-center gap-2 sm:gap-4">
           {/* Name */}
-          <button type="button" onClick={onToggle} className="min-w-0 text-left cursor-pointer">
+          <div className="min-w-0">
             <p className="text-sm font-semibold text-slate-900 truncate">{user.fullName || '—'}</p>
             <p className="text-xs text-slate-400 truncate hidden sm:block">{user.email || user.userName || ''}</p>
-          </button>
+          </div>
 
           {/* Role */}
           <div className="hidden sm:block">
@@ -215,7 +215,7 @@ function UserRow({ user, isExpanded, onToggle, onStatusChange, isAdmin, onEdit, 
           </div>
 
           {/* Status + inline options */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
             <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shrink-0 ${STATUS_COLORS[user.status] || 'bg-slate-50 text-slate-600 border-slate-200'}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[user.status] || 'bg-slate-400'}`} />
               <span className="hidden sm:inline">{user.status || '—'}</span>
@@ -247,10 +247,9 @@ function UserRow({ user, isExpanded, onToggle, onStatusChange, isAdmin, onEdit, 
         </div>
 
         {/* Expand arrow */}
-        <button type="button" onClick={onToggle}
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-300 cursor-pointer ${isExpanded ? 'bg-[#0D9488] text-white rotate-180 shadow-md shadow-teal-600/20' : 'bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-600'}`}>
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-300 ${isExpanded ? 'bg-[#0D9488] text-white rotate-180 shadow-md shadow-teal-600/20' : 'bg-slate-100 text-slate-400'}`}>
           <ChevronDown className="h-4 w-4" />
-        </button>
+        </div>
       </div>
 
       {/* Expandable content */}

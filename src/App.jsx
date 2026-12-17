@@ -20,6 +20,7 @@ import SchemesPage from './pages/dashboard/SchemesPage';
 import MdmUploadPage from './pages/dashboard/MdmUploadPage';
 import ProductPricingPage from './pages/dashboard/ProductPricingPage';
 import UsersPage from './pages/dashboard/UsersPage';
+import MyTeamPage from './pages/dashboard/MyTeamPage';
 import DashboardHomePage from './pages/dashboard/DashboardHomePage';
 import { getDefaultPath } from './routeConfig';
 
@@ -69,6 +70,11 @@ function AppRoutes() {
         <Route path="/products/packaging" element={<ProductMastersPage key="PACKAGING" entity="PACKAGING" />} />
         <Route path="/products/pricing" element={<ProductPricingPage />} />
         <Route path="/users" element={<RequireRole adminOnly><UsersPage /></RequireRole>} />
+        <Route path="/my-team" element={
+          <RequireRole roles={['NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR']}>
+            <MyTeamPage />
+          </RequireRole>
+        } />
         <Route path="/schemes" element={<SchemesPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />

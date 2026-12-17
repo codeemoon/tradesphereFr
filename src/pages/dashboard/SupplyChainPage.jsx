@@ -15,7 +15,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { outletService } from '../../services/outletService';
 import { supplyChainService } from '../../services/supplyChainService';
-import { indianStates } from '../../constants/indianStates';
+import { territoryService } from '../../services/territoryService';
 
 const entityConfigs = {
   WAREHOUSE: {
@@ -46,7 +46,7 @@ const entityConfigs = {
 
 const codePattern = /^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$/;
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20';
-const emptyForm = { code: '', name: '', address: '', state: '', city: '', links: [] };
+const emptyForm = { code: '', name: '', address: '', territoryId: '', state: '', city: '', links: [] };
 
 export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
   const config = entityConfigs[entity] || entityConfigs.WAREHOUSE;
@@ -69,6 +69,8 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
   const [linkSearch, setLinkSearch] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const [territories, setTerritories] = useState([]);
+
   const [viewingItem, setViewingItem] = useState(null);
   const [deletingItem, setDeletingItem] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -82,9 +84,10 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
     setLoading(true);
     setPageError('');
 
-    const [primaryResult, optionsResult] = await Promise.allSettled([
+    const [primaryResult, optionsResult, terrResult] = await Promise.allSettled([
       isWarehouse ? supplyChainService.getWarehouses() : supplyChainService.getDistributors(),
       isWarehouse ? supplyChainService.getDistributors() : outletService.getAllOutlets(),
+      territoryService.getAllTerritories(),
     ]);
 
     if (primaryResult.status === 'fulfilled' && Array.isArray(primaryResult.value)) {
@@ -119,6 +122,10 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
       setLinkOptions([]);
     }
 
+    if (terrResult.status === 'fulfilled' && Array.isArray(terrResult.value)) {
+      setTerritories(terrResult.value);
+    }
+
     setLoading(false);
   }, [isAdmin, isWarehouse, config.plural]);
 
@@ -137,6 +144,22 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
     const title = linkLabelMap.get(code);
     return title && title !== code ? `${title} (${code})` : code;
   }, [linkLabelMap]);
+
+  const selectedTerritory = useMemo(() => {
+    if (!form.territoryId) return null;
+    return territories.find((t) => t.territoryId === form.territoryId) || null;
+  }, [form.territoryId, territories]);
+
+  const territoryStates = useMemo(() => {
+    if (!selectedTerritory?.states) return [];
+    return selectedTerritory.states.map((s) => s.state).filter(Boolean);
+  }, [selectedTerritory]);
+
+  const territoryCities = useMemo(() => {
+    if (!selectedTerritory?.states || !form.state) return [];
+    const stateObj = selectedTerritory.states.find((s) => s.state === form.state);
+    return stateObj?.cities || [];
+  }, [selectedTerritory, form.state]);
 
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -181,10 +204,14 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
   const openEditModal = (item) => {
     if (!isAdmin || !item) return;
     setEditingItem(item);
+    const matchedTerritory = item.state
+      ? territories.find((t) => t.states?.some((s) => s.state === item.state))
+      : null;
     setForm({
       code: item[config.idField] || '',
       name: item[config.nameField] || '',
       address: item.address || '',
+      territoryId: matchedTerritory?.territoryId || '',
       state: item.state || '',
       city: item.city || '',
       links: Array.isArray(item[config.linkField]) ? [...item[config.linkField]] : [],
@@ -522,29 +549,48 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
                 />
               </label>
 
+              <label className="block space-y-1.5 text-xs font-bold text-slate-700">
+                Territory
+                <select
+                  value={form.territoryId}
+                  onChange={(event) => setForm((prev) => ({ ...prev, territoryId: event.target.value, state: '', city: '' }))}
+                  className={`${inputClass} cursor-pointer`}
+                >
+                  <option value="">Select Territory</option>
+                  {territories.map((t) => (
+                    <option key={t.territoryId} value={t.territoryId}>{t.territoryName} ({t.territoryId})</option>
+                  ))}
+                </select>
+              </label>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="space-y-1.5 text-xs font-bold text-slate-700">
                   State
                   <select
                     value={form.state}
-                    onChange={(event) => setForm((prev) => ({ ...prev, state: event.target.value }))}
+                    onChange={(event) => setForm((prev) => ({ ...prev, state: event.target.value, city: '' }))}
                     className={`${inputClass} cursor-pointer`}
+                    disabled={!form.territoryId}
                   >
-                    <option value="">Select State</option>
-                    {indianStates.map((s) => (
+                    <option value="">{form.territoryId ? 'Select State' : 'Select territory first'}</option>
+                    {territoryStates.map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
                 </label>
                 <label className="space-y-1.5 text-xs font-bold text-slate-700">
                   City
-                  <input
-                    maxLength={100}
+                  <select
                     value={form.city}
                     onChange={(event) => setForm((prev) => ({ ...prev, city: event.target.value }))}
-                    placeholder="e.g. Mumbai"
-                    className={inputClass}
-                  />
+                    className={`${inputClass} cursor-pointer`}
+                    disabled={!form.state}
+                  >
+                    <option value="">{form.state ? 'Select City' : 'Select state first'}</option>
+                    {territoryCities.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
                 </label>
               </div>
 

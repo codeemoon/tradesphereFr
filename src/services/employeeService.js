@@ -85,6 +85,13 @@ export const employeeService = {
     });
   },
 
+  // Get my team: GET /api/users/team
+  getMyTeam: async () => {
+    const list = await fetchApi('/users/team');
+    if (!Array.isArray(list)) return [];
+    return list.map(mapUserToEmployee);
+  },
+
   // Update user status: PATCH /api/users/{userId}/status
   updateUserStatus: async (userId, status, remarks) => {
     return await fetchApi(`/users/${encodeURIComponent(userId)}/status`, {
