@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Search, RefreshCw, Users, ChevronDown, Phone, Mail, Shield, User } from 'lucide-react';
+import { Search, RefreshCw, Users, ChevronDown, Phone, Mail, Shield, User, X, Clock, Pencil, Trash2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { employeeService } from '../../services/employeeService';
 
@@ -42,6 +42,8 @@ const STATUS_COLORS = {
   INACTIVE: 'bg-slate-100 text-slate-500 border-slate-200',
   DEACTIVATED: 'bg-rose-50 text-rose-600 border-rose-200',
   PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
+  PENDING_APPROVAL: 'bg-amber-50 text-amber-700 border-amber-200',
+  SUSPENDED: 'bg-rose-50 text-rose-600 border-rose-200',
 };
 
 const STATUS_DOT = {
@@ -49,7 +51,17 @@ const STATUS_DOT = {
   INACTIVE: 'bg-slate-400',
   DEACTIVATED: 'bg-rose-500',
   PENDING: 'bg-amber-500',
+  PENDING_APPROVAL: 'bg-amber-500',
+  SUSPENDED: 'bg-rose-500',
 };
+
+const ALL_STATUSES = [
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'SUSPENDED', label: 'Suspended' },
+];
+
+const REMARKS_REQUIRED = ['INACTIVE', 'SUSPENDED'];
 
 const ROLE_ORDER = ['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'SALES_REPRESENTATIVE', 'PROMOTER'];
 
@@ -76,7 +88,18 @@ function UserAvatar({ user, size = 'sm' }) {
   );
 }
 
-function ExpandedDetails({ user }) {
+function formatLastLogin(val) {
+  if (!val) return '—';
+  const d = new Date(val);
+  if (isNaN(d)) return '—';
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const day = days[d.getDay()];
+  const date = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const time = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return `${day}, ${date} · ${time}`;
+}
+
+function ExpandedDetails({ user, isAdmin, onEdit, onDelete }) {
   return (
     <div className="bg-slate-50/60 px-5 sm:px-8 py-6 border-t border-slate-100">
       <div className="flex flex-col sm:flex-row gap-6 sm:gap-10">
@@ -90,12 +113,28 @@ function ExpandedDetails({ user }) {
         </div>
 
         {/* Details grid */}
-        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-5">
-          <DetailItem icon={User} label="Username" value={user.userName} />
-          <DetailItem icon={Mail} label="Email" value={user.email} />
-          <DetailItem icon={Phone} label="Phone" value={user.phoneNumber} />
-          <DetailItem icon={Shield} label="Role" value={ROLE_LABELS[user.role] || user.role} />
-          <DetailItem icon={Users} label="Manager" value={user.managerName} sub={user.managerRole ? ROLE_LABELS[user.managerRole] || user.managerRole : null} />
+        <div className="flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-5">
+            <DetailItem icon={User} label="Username" value={user.userName} />
+            <DetailItem icon={Mail} label="Email" value={user.email} />
+            <DetailItem icon={Phone} label="Phone" value={user.phoneNumber} />
+            <DetailItem icon={Shield} label="Role" value={ROLE_LABELS[user.role] || user.role} />
+            <DetailItem icon={Users} label="Manager" value={user.managerName} sub={user.managerRole ? ROLE_LABELS[user.managerRole] || user.managerRole : null} />
+            <DetailItem icon={Clock} label="Last Login" value={formatLastLogin(user.lastLoginAt)} />
+          </div>
+
+          {isAdmin && (
+            <div className="mt-5 pt-4 border-t border-slate-200 flex items-center gap-3">
+              <button type="button" onClick={() => onEdit(user)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:border-slate-300 cursor-pointer">
+                <Pencil className="h-3.5 w-3.5" /> Edit
+              </button>
+              <button type="button" onClick={() => onDelete(user)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 shadow-sm transition hover:bg-rose-50 hover:border-rose-300 cursor-pointer">
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -117,9 +156,13 @@ function DetailItem({ icon: Icon, label, value, sub }) {
   );
 }
 
-function UserRow({ user, isExpanded, onToggle }) {
+function UserRow({ user, isExpanded, onToggle, onStatusChange, isAdmin, onEdit, onDelete }) {
   const contentRef = useRef(null);
   const [height, setHeight] = useState(0);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [remarksModal, setRemarksModal] = useState(null);
+  const [remarks, setRemarks] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (contentRef.current) {
@@ -127,19 +170,42 @@ function UserRow({ user, isExpanded, onToggle }) {
     }
   }, [isExpanded]);
 
+  const otherStatuses = ALL_STATUSES.filter((s) => s.value !== user.status);
+
+  const handleSelect = (status) => {
+    setStatusOpen(false);
+    if (REMARKS_REQUIRED.includes(status)) {
+      setRemarks('');
+      setRemarksModal(status);
+    } else {
+      onStatusChange(user.id, status, '');
+    }
+  };
+
+  const handleRemarksSubmit = async () => {
+    if (!remarks.trim()) {
+      toast.error('Remarks are required.');
+      return;
+    }
+    setSaving(true);
+    await onStatusChange(user.id, remarksModal, remarks.trim());
+    setSaving(false);
+    setRemarksModal(null);
+    setRemarks('');
+  };
+
   return (
     <div className={`transition-colors duration-200 ${isExpanded ? 'bg-white' : 'hover:bg-slate-50/60'}`}>
       {/* Collapsed row */}
-      <button type="button" onClick={onToggle}
-        className="w-full flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 text-left cursor-pointer group">
+      <div className="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5">
         <UserAvatar user={user} />
 
-        <div className="flex-1 min-w-0 grid grid-cols-[1fr_auto_auto] sm:grid-cols-[1.2fr_1fr_0.8fr] items-center gap-2 sm:gap-4">
+        <div className="flex-1 min-w-0 grid grid-cols-[1fr_auto] sm:grid-cols-[1.5fr_1fr_1fr] items-center gap-2 sm:gap-4">
           {/* Name */}
-          <div className="min-w-0">
+          <button type="button" onClick={onToggle} className="min-w-0 text-left cursor-pointer">
             <p className="text-sm font-semibold text-slate-900 truncate">{user.fullName || '—'}</p>
             <p className="text-xs text-slate-400 truncate hidden sm:block">{user.email || user.userName || ''}</p>
-          </div>
+          </button>
 
           {/* Role */}
           <div className="hidden sm:block">
@@ -148,27 +214,82 @@ function UserRow({ user, isExpanded, onToggle }) {
             </span>
           </div>
 
-          {/* Status */}
-          <div className="sm:block">
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_COLORS[user.status] || 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+          {/* Status + inline options */}
+          <div className="flex items-center gap-2">
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shrink-0 ${STATUS_COLORS[user.status] || 'bg-slate-50 text-slate-600 border-slate-200'}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[user.status] || 'bg-slate-400'}`} />
               <span className="hidden sm:inline">{user.status || '—'}</span>
             </span>
+
+            {!statusOpen ? (
+              <button type="button" onClick={() => setStatusOpen(true)}
+                className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-100 hover:text-slate-500 transition cursor-pointer"
+                title="Change status">
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                {otherStatuses.map((s) => (
+                  <button key={s.value} type="button"
+                    onClick={() => handleSelect(s.value)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold cursor-pointer transition hover:shadow-sm ${STATUS_COLORS[s.value] || 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[s.value] || 'bg-slate-400'}`} />
+                    {s.label}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setStatusOpen(false)}
+                  className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Expand arrow */}
-        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-300 ${isExpanded ? 'bg-[#0D9488] text-white rotate-180 shadow-md shadow-teal-600/20' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200 group-hover:text-slate-600'}`}>
+        <button type="button" onClick={onToggle}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-300 cursor-pointer ${isExpanded ? 'bg-[#0D9488] text-white rotate-180 shadow-md shadow-teal-600/20' : 'bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-600'}`}>
           <ChevronDown className="h-4 w-4" />
-        </div>
-      </button>
+        </button>
+      </div>
 
       {/* Expandable content */}
       <div className="overflow-hidden transition-all duration-300 ease-in-out" style={{ maxHeight: height }}>
         <div ref={contentRef}>
-          <ExpandedDetails user={user} />
+          <ExpandedDetails user={user} isAdmin={isAdmin} onEdit={onEdit} onDelete={onDelete} />
         </div>
       </div>
+
+      {remarksModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs" onClick={() => { if (!saving) { setRemarksModal(null); setRemarks(''); } }}>
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-extrabold text-slate-900">
+              {remarksModal === 'SUSPENDED' ? 'Suspend User' : 'Deactivate User'}
+            </h3>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Please provide a reason for changing <span className="font-semibold text-slate-700">{user.fullName || user.userName}</span> to <span className="font-semibold text-slate-700">{remarksModal}</span>.
+            </p>
+            <textarea
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="Enter remarks..."
+              rows={3}
+              maxLength={500}
+              className="mt-4 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 resize-none"
+            />
+            <div className="mt-4 flex justify-end gap-3">
+              <button type="button" onClick={() => { setRemarksModal(null); setRemarks(''); }} disabled={saving}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Cancel
+              </button>
+              <button type="button" onClick={handleRemarksSubmit} disabled={saving}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
+                {saving ? 'Saving...' : 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -184,6 +305,11 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [expandedId, setExpandedId] = useState(null);
+  const [editUser, setEditUser] = useState(null);
+  const [editForm, setEditForm] = useState({ fullName: '', email: '', phoneNumber: '' });
+  const [editSaving, setEditSaving] = useState(false);
+  const [deleteUser, setDeleteUser] = useState(null);
+  const [deleteSaving, setDeleteSaving] = useState(false);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -199,6 +325,16 @@ export default function UsersPage() {
   };
 
   useEffect(() => { fetchUsers(); }, []);
+
+  const handleStatusChange = async (userId, newStatus, remarks) => {
+    try {
+      await employeeService.updateUserStatus(userId, newStatus, remarks);
+      toast.success(`User status updated to ${newStatus}.`);
+      setUsers((prev) => prev.map((u) => u.id === userId ? { ...u, status: newStatus } : u));
+    } catch (err) {
+      toast.error(err.message || 'Unable to update user status.');
+    }
+  };
 
   const roles = useMemo(() => {
     const set = new Set(users.map((u) => u.role).filter(Boolean));
@@ -227,6 +363,39 @@ export default function UsersPage() {
     });
     return list;
   }, [users, search, roleFilter, statusFilter]);
+
+  const handleEdit = (u) => {
+    setEditForm({ fullName: u.fullName || '', email: u.email || '', phoneNumber: u.phoneNumber || '' });
+    setEditUser(u);
+  };
+
+  const handleEditSubmit = async () => {
+    setEditSaving(true);
+    try {
+      await employeeService.updateEmployee(editUser.id, editForm);
+      toast.success('User updated successfully.');
+      setUsers((prev) => prev.map((u) => u.id === editUser.id ? { ...u, ...editForm } : u));
+      setEditUser(null);
+    } catch (err) {
+      toast.error(err.message || 'Unable to update user.');
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setDeleteSaving(true);
+    try {
+      await employeeService.updateUserStatus(deleteUser.id, 'INACTIVE', 'Deleted by admin');
+      toast.success('User has been deactivated.');
+      setUsers((prev) => prev.map((u) => u.id === deleteUser.id ? { ...u, status: 'INACTIVE' } : u));
+      setDeleteUser(null);
+    } catch (err) {
+      toast.error(err.message || 'Unable to delete user.');
+    } finally {
+      setDeleteSaving(false);
+    }
+  };
 
   if (!isAdmin) {
     return (
@@ -301,7 +470,7 @@ export default function UsersPage() {
             {/* Table header */}
             <div className="hidden sm:flex items-center gap-4 px-6 py-3 bg-slate-50/80 border-b border-slate-100 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
               <div className="w-9" />
-              <div className="flex-1 grid grid-cols-[1.2fr_1fr_0.8fr] gap-4">
+              <div className="flex-1 grid grid-cols-[1.5fr_1fr_1fr] gap-4">
                 <span>Name</span>
                 <span>Role</span>
                 <span>Status</span>
@@ -317,6 +486,10 @@ export default function UsersPage() {
                   user={user}
                   isExpanded={expandedId === (user.id || user.userName)}
                   onToggle={() => setExpandedId(expandedId === (user.id || user.userName) ? null : (user.id || user.userName))}
+                  onStatusChange={handleStatusChange}
+                  isAdmin={isAdmin}
+                  onEdit={handleEdit}
+                  onDelete={setDeleteUser}
                 />
               ))}
             </div>
@@ -328,6 +501,70 @@ export default function UsersPage() {
           </div>
         )}
       </div>
+
+      {/* Edit User Modal */}
+      {editUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs" onClick={() => { if (!editSaving) setEditUser(null); }}>
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-extrabold text-slate-900">Edit User</h3>
+            <p className="mt-1 text-sm text-slate-500">Update details for <span className="font-semibold text-slate-700">{editUser.fullName || editUser.userName}</span></p>
+
+            <div className="mt-5 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Full Name</label>
+                <input type="text" value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Email</label>
+                <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Phone Number</label>
+                <input type="text" value={editForm.phoneNumber} onChange={(e) => setEditForm({ ...editForm, phoneNumber: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20" />
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={() => setEditUser(null)} disabled={editSaving}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Cancel
+              </button>
+              <button type="button" onClick={handleEditSubmit} disabled={editSaving}
+                className="rounded-xl bg-[#0D9488] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B8278] disabled:opacity-60">
+                {editSaving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs" onClick={() => { if (!deleteSaving) setDeleteUser(null); }}>
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-100">
+              <Trash2 className="h-6 w-6 text-rose-600" />
+            </div>
+            <h3 className="text-center text-base font-extrabold text-slate-900">Delete User</h3>
+            <p className="mt-2 text-center text-sm text-slate-500">
+              Are you sure you want to deactivate <span className="font-semibold text-slate-700">{deleteUser.fullName || deleteUser.userName}</span>? This will set their status to Inactive.
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <button type="button" onClick={() => setDeleteUser(null)} disabled={deleteSaving}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Cancel
+              </button>
+              <button type="button" onClick={handleDelete} disabled={deleteSaving}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
+                {deleteSaving ? 'Deleting...' : 'Yes, Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

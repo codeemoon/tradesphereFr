@@ -84,5 +84,13 @@ export const employeeService = {
       body: JSON.stringify({ status: 'DEACTIVATED', statusReason: 'Deactivated via dashboard' }),
     });
   },
+
+  // Update user status: PATCH /api/users/{userId}/status
+  updateUserStatus: async (userId, status, remarks) => {
+    return await fetchApi(`/users/${encodeURIComponent(userId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, remarks }),
+    });
+  },
 };
 
