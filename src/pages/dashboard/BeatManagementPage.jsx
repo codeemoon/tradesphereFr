@@ -312,6 +312,22 @@ export default function BeatManagementPage() {
     }
   };
 
+  const [unassigningKey, setUnassigningKey] = useState('');
+
+  const handleUnassignBeat = async (beat, userId) => {
+    const key = `${beat.beatId}:${userId}`;
+    setUnassigningKey(key);
+    try {
+      await beatService.unassignBeat(beat.beatId, userId);
+      toast.success('User removed from beat.');
+      await loadPageData();
+    } catch (error) {
+      toast.error(error.message || 'Unable to remove user.');
+    } finally {
+      setUnassigningKey('');
+    }
+  };
+
   const handleAssignBeat = async (beat) => {
     const assignedUserId = assignmentSelections[beat.beatId] || '';
     if (!assignedUserId) {
@@ -617,7 +633,24 @@ export default function BeatManagementPage() {
                             </>
                           )}
                           {isBeatManager && !isAdmin && (
-                            <>
+                            <div className="flex items-center gap-1.5">
+                              {Array.isArray(beat.assignedUserIds) && beat.assignedUserIds.length > 0 && (
+                                <select
+                                  value=""
+                                  onChange={(event) => {
+                                    if (event.target.value) handleUnassignBeat(beat, event.target.value);
+                                  }}
+                                  className="max-w-[150px] rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                                >
+                                  <option value="">Remove user</option>
+                                  {beat.assignedUserIds.map((uid, idx) => {
+                                    const name = beat.assignedUserNames?.[idx] || uid;
+                                    const resolvedUser = teamUsers.find((u) => u.id === uid);
+                                    const displayName = resolvedUser?.fullName || resolvedUser?.userName || name;
+                                    return <option key={uid} value={uid}>{displayName}</option>;
+                                  })}
+                                </select>
+                              )}
                               <select
                                 value={assignmentSelections[beat.beatId] ?? ''}
                                 onChange={(event) => setAssignmentSelections((current) => ({
@@ -644,7 +677,7 @@ export default function BeatManagementPage() {
                               >
                                 {assigningBeatId === beat.beatId ? 'Saving...' : 'Assign'}
                               </button>
-                            </>
+                            </div>
                           )}
                         </div>
                       </td>

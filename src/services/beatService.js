@@ -24,6 +24,12 @@ export const beatService = {
     });
   },
 
+  unassignBeat: async (beatId, userId) => {
+    return await fetchApi(`/beats/assign/${encodeURIComponent(beatId)}/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+    });
+  },
+
   createBeat: async (beat) => {
     return await fetchApi('/beats/create', {
       method: 'POST',
