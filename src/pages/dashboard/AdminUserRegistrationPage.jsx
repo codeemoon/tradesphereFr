@@ -197,7 +197,7 @@ export default function AdminUserRegistrationPage() {
               <label className="block">
                 <span className="mb-2 block text-xs font-bold text-slate-700">Manager *</span>
                 <select required value={form.managerId} onChange={(event) => updateField('managerId', event.target.value)} disabled={loadingManagers || availableManagers.length === 0} className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-60`}>
-                  <option value="">{loadingManagers ? 'Loading managers...' : 'Select a manager'}</option>
+                  <option value="">{loadingManagers ? 'Loading...' : 'Select a manager'}</option>
                   {availableManagers.map((manager) => (
                     <option key={manager.id} value={manager.id}>
                       {manager.fullName || manager.userName} ({manager.userName}) - {manager.role?.replace(/_/g, ' ')}
@@ -216,9 +216,9 @@ export default function AdminUserRegistrationPage() {
                 {isNationalHead ? (
                   <p className="text-xs text-slate-500">All territories are auto-assigned to National Head.</p>
                 ) : loadingTerritories ? (
-                  <p className="text-xs text-slate-500">Loading territories...</p>
+                  <p className="text-xs text-slate-500">Loading...</p>
                 ) : territories.length === 0 ? (
-                  <p className="text-xs text-amber-700">No territories found. Create a territory first.</p>
+                  <p className="text-xs text-amber-700">No territories. Create one first.</p>
                 ) : (
                   <div className="grid max-h-48 gap-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3 scrollbar-thin sm:grid-cols-2 lg:grid-cols-3">
                     {territories.map((territory) => (

@@ -258,7 +258,7 @@ export default function ProfilePage() {
         {loading && !profile ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-[#0D9488] border-t-transparent" />
-            <p className="text-sm font-semibold text-slate-500">Loading your profile...</p>
+            <p className="text-sm font-semibold text-slate-500">Loading...</p>
           </div>
         ) : (
           <div className="space-y-5">

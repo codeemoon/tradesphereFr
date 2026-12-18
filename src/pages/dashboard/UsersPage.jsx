@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Search, RefreshCw, Users, ChevronDown, Phone, Mail, Shield, User, X, Clock, Pencil, Trash2 } from 'lucide-react';
+import { Search, RefreshCw, Users, ChevronDown, Phone, Mail, Shield, User, X, Clock, Pencil } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { employeeService } from '../../services/employeeService';
 import PageHeader from '../../components/ui/PageHeader';
@@ -100,7 +100,7 @@ function formatLastLogin(val) {
   return `${day}, ${date} · ${time}`;
 }
 
-function ExpandedDetails({ user, isAdmin, onEdit, onDelete }) {
+function ExpandedDetails({ user, isAdmin, onEdit }) {
   return (
     <div className="bg-slate-50/60 px-5 sm:px-8 py-6 border-t border-slate-100">
       <div className="flex flex-col sm:flex-row gap-6 sm:gap-10">
@@ -130,10 +130,6 @@ function ExpandedDetails({ user, isAdmin, onEdit, onDelete }) {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:border-slate-300 cursor-pointer">
                 <Pencil className="h-3.5 w-3.5" /> Edit
               </button>
-              <button type="button" onClick={() => onDelete(user)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 shadow-sm transition hover:bg-rose-50 hover:border-rose-300 cursor-pointer">
-                <Trash2 className="h-3.5 w-3.5" /> Delete
-              </button>
             </div>
           )}
         </div>
@@ -157,7 +153,7 @@ function DetailItem({ icon: Icon, label, value, sub }) {
   );
 }
 
-function UserRow({ user, isExpanded, onToggle, onStatusChange, isAdmin, onEdit, onDelete }) {
+function UserRow({ user, isExpanded, onToggle, onStatusChange, isAdmin, onEdit }) {
   const contentRef = useRef(null);
   const [height, setHeight] = useState(0);
   const [statusOpen, setStatusOpen] = useState(false);
@@ -256,7 +252,7 @@ function UserRow({ user, isExpanded, onToggle, onStatusChange, isAdmin, onEdit, 
       {/* Expandable content */}
       <div className="overflow-hidden transition-all duration-300 ease-in-out" style={{ maxHeight: height }}>
         <div ref={contentRef}>
-          <ExpandedDetails user={user} isAdmin={isAdmin} onEdit={onEdit} onDelete={onDelete} />
+          <ExpandedDetails user={user} isAdmin={isAdmin} onEdit={onEdit} />
         </div>
       </div>
 
@@ -308,8 +304,6 @@ export default function UsersPage() {
   const [editUser, setEditUser] = useState(null);
   const [editForm, setEditForm] = useState({ fullName: '', email: '', phoneNumber: '' });
   const [editSaving, setEditSaving] = useState(false);
-  const [deleteUser, setDeleteUser] = useState(null);
-  const [deleteSaving, setDeleteSaving] = useState(false);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -383,19 +377,6 @@ export default function UsersPage() {
     }
   };
 
-  const handleDelete = async () => {
-    setDeleteSaving(true);
-    try {
-      await employeeService.updateUserStatus(deleteUser.id, 'INACTIVE', 'Deleted by admin');
-      toast.success('User has been deactivated.');
-      setUsers((prev) => prev.map((u) => u.id === deleteUser.id ? { ...u, status: 'INACTIVE' } : u));
-      setDeleteUser(null);
-    } catch (err) {
-      toast.error(err.message || 'Unable to delete user.');
-    } finally {
-      setDeleteSaving(false);
-    }
-  };
 
   if (!isAdmin) {
     return (
@@ -413,7 +394,7 @@ export default function UsersPage() {
 
         <PageHeader
           title="Users"
-          subtitle={`${users.length} user${users.length !== 1 ? 's' : ''} registered in your organization`}
+          subtitle={`Users: ${users.length}`}
           actions={
             <button type="button" onClick={fetchUsers} disabled={loading}
               className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-white/25 disabled:opacity-60">
@@ -454,13 +435,13 @@ export default function UsersPage() {
         {loading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center">
             <div className="mx-auto mb-3 h-9 w-9 rounded-full border-[3px] border-[#0D9488] border-t-transparent animate-spin" />
-            <p className="text-sm font-semibold text-slate-500">Loading users...</p>
+            <p className="text-sm font-semibold text-slate-500">Loading...</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center">
             <Users className="mx-auto mb-3 h-10 w-10 text-slate-200" />
-            <p className="text-sm font-bold text-slate-700">No users found</p>
-            <p className="mt-1 text-xs text-slate-400">Try adjusting your search or filters.</p>
+            <p className="text-sm font-bold text-slate-700">No users</p>
+            <p className="mt-1 text-xs text-slate-400">Try different search or filters.</p>
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -486,7 +467,6 @@ export default function UsersPage() {
                   onStatusChange={handleStatusChange}
                   isAdmin={isAdmin}
                   onEdit={handleEdit}
-                  onDelete={setDeleteUser}
                 />
               ))}
             </div>
@@ -538,30 +518,6 @@ export default function UsersPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs" onClick={() => { if (!deleteSaving) setDeleteUser(null); }}>
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-100">
-              <Trash2 className="h-6 w-6 text-rose-600" />
-            </div>
-            <h3 className="text-center text-base font-extrabold text-slate-900">Delete User</h3>
-            <p className="mt-2 text-center text-sm text-slate-500">
-              Are you sure you want to deactivate <span className="font-semibold text-slate-700">{deleteUser.fullName || deleteUser.userName}</span>? This will set their status to Inactive.
-            </p>
-            <div className="mt-5 flex justify-center gap-3">
-              <button type="button" onClick={() => setDeleteUser(null)} disabled={deleteSaving}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                Cancel
-              </button>
-              <button type="button" onClick={handleDelete} disabled={deleteSaving}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
-                {deleteSaving ? 'Deleting...' : 'Yes, Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

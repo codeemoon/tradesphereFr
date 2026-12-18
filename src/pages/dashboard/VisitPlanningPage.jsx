@@ -355,7 +355,7 @@ export default function VisitPlanningPage() {
         const skipped = result.skippedOutletIds.length;
         setFeedback({
           type: skipped > 0 ? 'warning' : 'success',
-          text: `${result.created} separate visit(s) created${skipped > 0 ? `; ${skipped} outlet(s) were skipped because they are already planned or unavailable` : ''}.`,
+          text: `${result.created} visits created${skipped > 0 ? `, ${skipped} skipped (already planned)` : ''}.`,
         });
         if (result.created > 0) {
           setVisits((existingVisits) => {
@@ -550,7 +550,7 @@ export default function VisitPlanningPage() {
                 <span className="block text-sm font-bold text-slate-800">Choose outlets</span>
                 <span className="mt-0.5 block truncate text-xs text-slate-500">
                   {selectedBeat
-                    ? `${selectedBeat.beatId} · ${outlets.length} outlet(s) · ${selectedOutletIds.length} selected`
+                    ? `${selectedBeat.beatId} · ${outlets.length} outlets · ${selectedOutletIds.length} selected`
                     : `Select a beat scheduled for ${weekday} above`}
                 </span>
               </span>
@@ -610,12 +610,11 @@ export default function VisitPlanningPage() {
               )}
 
               {outletsLoading ? (
-                <div className="py-10 text-center text-sm font-semibold text-slate-500">Loading beat outlets...</div>
+                <div className="py-10 text-center text-sm font-semibold text-slate-500">Loading...</div>
               ) : outlets.length === 0 ? (
                 <div className="rounded-xl bg-slate-50 p-6 text-center">
                   <Store className="mx-auto mb-2 h-7 w-7 text-slate-300" />
-                  <p className="text-sm font-bold text-slate-700">No outlets found for this beat</p>
-                  <p className="mt-1 text-xs text-slate-500">Ask your admin to add outlets to the beat.</p>
+                  <p className="text-sm font-bold text-slate-700">No outlets in this beat</p>
                 </div>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -661,7 +660,7 @@ export default function VisitPlanningPage() {
               )}
                       <div className="mt-4 flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-xs font-medium text-slate-500">
-                          {selectedOutletIds.length} outlet(s) selected
+                          {selectedOutletIds.length} selected
                         </p>
                         <button type="submit" disabled={submitting || outletsLoading || reservedOutletsLoading
                           || Boolean(reservedOutletsError) || selectedOutletIds.length === 0}
@@ -693,7 +692,7 @@ export default function VisitPlanningPage() {
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-slate-800">Planned visits</span>
                 <span className="mt-0.5 block truncate text-xs text-slate-500">
-                  {plannedDate} · {visitOutletRows.length} visit outlet(s)
+                  {plannedDate} · {visitOutletRows.length} visits
                 </span>
               </span>
               <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-300 ${
@@ -716,9 +715,9 @@ export default function VisitPlanningPage() {
             </div>
           )}
           {visitsLoading ? (
-            <p className="py-5 text-center text-sm font-semibold text-slate-500">Loading visits...</p>
+            <p className="py-5 text-center text-sm font-semibold text-slate-500">Loading...</p>
           ) : visitOutletRows.length === 0 ? (
-            <p className="rounded-lg bg-slate-50 p-5 text-center text-sm text-slate-500">No visits found for this date.</p>
+            <p className="rounded-lg bg-slate-50 p-5 text-center text-sm text-slate-500">No visits for this date.</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {visitOutletRows.map((outlet) => {

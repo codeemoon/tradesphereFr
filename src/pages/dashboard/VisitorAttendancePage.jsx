@@ -164,7 +164,7 @@ export default function VisitorAttendancePage() {
             <div className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5 text-[#0D9488]" />
               <p className="text-sm font-bold text-slate-800">
-                {loading ? 'Loading attendance...' : `${totalElements.toLocaleString()} attendance record(s)`}
+                Records{!loading && `: ${totalElements.toLocaleString()}`}
               </p>
             </div>
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">
@@ -185,12 +185,12 @@ export default function VisitorAttendancePage() {
           </div>
 
           {loading ? (
-            <div className="p-12 text-center text-sm font-semibold text-slate-500">Loading visitor records...</div>
+            <div className="p-12 text-center text-sm font-semibold text-slate-500">Loading...</div>
           ) : attendance.length === 0 ? (
             <div className="p-12 text-center">
               <ClipboardList className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-              <p className="text-sm font-bold text-slate-700">No attendance records found</p>
-              <p className="mt-1 text-xs text-slate-500">Try another date range or status.</p>
+              <p className="text-sm font-bold text-slate-700">No records</p>
+              <p className="mt-1 text-xs text-slate-500">Try a different date range or status.</p>
             </div>
           ) : (
             <div className="overflow-x-auto scrollbar-thin">

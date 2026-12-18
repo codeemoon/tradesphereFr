@@ -337,7 +337,7 @@ export default function BeatManagementPage() {
       <BeatOutletsPage
         beat={selectedBeatForView}
         onBack={() => setSelectedBeatForView(null)}
-        backLabel="Back to Beat Management"
+        backLabel="Back"
         showAssignmentInfo
       />
     );
@@ -493,9 +493,9 @@ export default function BeatManagementPage() {
                 Add outlets{form.outletIds.length > 0 ? ` (${form.outletIds.length} selected)` : ''}
               </legend>
               {!form.territoryId ? (
-                <p className="text-xs text-slate-500">Select a territory to load its active outlets.</p>
+                <p className="text-xs text-slate-500">Select a territory first.</p>
               ) : loadingOutlets ? (
-                <p className="text-xs text-slate-500">Loading outlets...</p>
+                <p className="text-xs text-slate-500">Loading...</p>
               ) : outletError ? (
                 <p role="alert" className="text-xs font-medium text-rose-700">{outletError}</p>
               ) : outlets.length === 0 ? (
@@ -560,43 +560,30 @@ export default function BeatManagementPage() {
 
         {loading ? (
           <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm font-semibold text-slate-500">
-            Loading beats...
+            Loading...
           </div>
         ) : filteredBeats.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
             <MapPinned className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-            <h3 className="font-bold text-slate-800">No beats found</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              {isAdmin ? 'Create a beat before it can be assigned.' : 'No unassigned beats or beats assigned to your team were found.'}
-            </p>
+            <h3 className="font-bold text-slate-800">No beats</h3>
           </div>
         ) : (
           <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white">
             <div className="overflow-x-auto scrollbar-thin">
-              <table className={`w-full ${isAdmin ? 'min-w-[915px]' : isSalesOfficer ? 'min-w-[1175px]' : 'min-w-[1085px]'} table-fixed text-left text-xs sm:text-sm`}>
+              <table className={`w-full ${isAdmin ? 'min-w-[780px]' : isSalesOfficer ? 'min-w-[1000px]' : 'min-w-[900px]'} table-fixed text-left text-xs sm:text-sm`}>
                 <thead className="bg-slate-50 text-[10px] sm:text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="w-[100px] px-3 sm:px-4 py-2 sm:py-2.5">Beat ID</th>
-                    <th className="w-[190px] px-3 sm:px-4 py-2 sm:py-2.5">Assigned users</th>
+                    <th className="w-[110px] px-3 sm:px-4 py-2 sm:py-2.5">Beat ID</th>
                     <th className="w-[170px] px-3 sm:px-4 py-2 sm:py-2.5">Territory / Location</th>
                     <th className="w-[190px] px-3 sm:px-4 py-2 sm:py-2.5">Schedule</th>
                     <th className="w-[90px] px-3 sm:px-4 py-2 sm:py-2.5">Status</th>
-                    <th className={`${isAdmin ? 'w-[100px]' : isSalesOfficer ? 'w-[360px]' : 'w-[270px]'} px-3 sm:px-4 py-2 sm:py-2.5 text-right`}>Actions</th>
+                    <th className={`${isAdmin ? 'w-[150px]' : isSalesOfficer ? 'w-[360px]' : 'w-[270px]'} px-3 sm:px-4 py-2 sm:py-2.5 text-right`}>Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredBeats.map((beat) => (
                     <tr key={beat.beatId} className="hover:bg-slate-50/70">
                       <td className="px-3 sm:px-4 py-2.5 sm:py-3 font-bold text-slate-900">{beat.beatId}</td>
-                      <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">
-                        <span className="block truncate" title={(Array.isArray(beat.assignedUserNames) && beat.assignedUserNames.length > 0
-                          ? beat.assignedUserNames.join(', ')
-                          : beat.userName) || '—'}>
-                          {(Array.isArray(beat.assignedUserNames) && beat.assignedUserNames.length > 0
-                            ? beat.assignedUserNames.join(', ')
-                            : beat.userName) || '—'}
-                        </span>
-                      </td>
                       <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">
                         <span className="block">{beat.territoryId || '—'}</span>
                         <span className="block truncate text-[11px] text-slate-400">{[beat.city, beat.state].filter(Boolean).join(', ') || '—'}</span>
@@ -607,56 +594,59 @@ export default function BeatManagementPage() {
                       </td>
                       <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-slate-700">{beat.beatStatus || '—'}</td>
                       <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-right">
-                        {isAdmin ? (
-                          <div className="inline-flex gap-2">
-                            <button type="button" onClick={() => openEditForm(beat)}
-                              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                              Edit
-                            </button>
-                            <button type="button" onClick={() => handleDelete(beat)} aria-label={`Delete ${beat.beatId}`}
-                              className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <div className={`flex ${isSalesOfficer ? 'min-w-[330px]' : 'min-w-[250px]'} items-center justify-end gap-1.5`}>
-                            {isSalesOfficer && (
+                        <div className={`flex items-center justify-end gap-1.5`}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBeatForView(beat)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
+                            aria-label={`View ${beat.beatId} details and outlets`}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            View
+                          </button>
+                          {isAdmin && (
+                            <>
+                              <button type="button" onClick={() => openEditForm(beat)}
+                                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                                Edit
+                              </button>
+                              <button type="button" onClick={() => handleDelete(beat)} aria-label={`Delete ${beat.beatId}`}
+                                className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50">
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </>
+                          )}
+                          {isBeatManager && !isAdmin && (
+                            <>
+                              <select
+                                value={assignmentSelections[beat.beatId] ?? ''}
+                                onChange={(event) => setAssignmentSelections((current) => ({
+                                  ...current,
+                                  [beat.beatId]: event.target.value,
+                                }))}
+                                className="max-w-[170px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                                aria-label={`Select assignee for ${beat.beatId}`}
+                              >
+                                <option value="">Select team member</option>
+                                {teamUsers
+                                  .filter((user) => !(Array.isArray(beat.assignedUserIds) && beat.assignedUserIds.includes(user.id)))
+                                  .map((user) => (
+                                  <option key={user.id} value={user.id}>
+                                    {user.fullName || user.userName} ({user.role.replaceAll('_', ' ')})
+                                  </option>
+                                ))}
+                              </select>
                               <button
                                 type="button"
-                                onClick={() => setSelectedBeatForView(beat)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800"
-                                aria-label={`View ${beat.beatId} details and outlets`}
+                                onClick={() => handleAssignBeat(beat)}
+                                disabled={assigningBeatId === beat.beatId || teamUsers.length === 0}
+                                className="rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
                               >
-                                <Eye className="h-3.5 w-3.5" />
-                                View
+                                {assigningBeatId === beat.beatId ? 'Saving...' : 'Assign'}
                               </button>
-                            )}
-                            <select
-                              value={assignmentSelections[beat.beatId] ?? ''}
-                              onChange={(event) => setAssignmentSelections((current) => ({
-                                ...current,
-                                [beat.beatId]: event.target.value,
-                              }))}
-                              className="max-w-[170px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
-                              aria-label={`Select assignee for ${beat.beatId}`}
-                            >
-                              <option value="">Select team member</option>
-                              {teamUsers.map((user) => (
-                                <option key={user.id} value={user.id}>
-                                  {user.fullName || user.userName} ({user.role.replaceAll('_', ' ')})
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              onClick={() => handleAssignBeat(beat)}
-                              disabled={assigningBeatId === beat.beatId || teamUsers.length === 0}
-                              className="rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {assigningBeatId === beat.beatId ? 'Saving...' : 'Assign'}
-                            </button>
-                          </div>
-                        )}
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}

@@ -506,7 +506,7 @@ export default function DashboardHomePage() {
         {loading && (
           <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
             <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            Loading dashboard data...
+            Loading...
           </div>
         )}
       </div>

@@ -86,7 +86,7 @@ export default function MyBeatsPage() {
         ) : loading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-[#0D9488] border-t-transparent" />
-            <p className="text-sm font-semibold text-slate-500">Loading your allocated beats...</p>
+            <p className="text-sm font-semibold text-slate-500">Loading...</p>
           </div>
         ) : beats.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">

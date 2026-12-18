@@ -606,7 +606,7 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
                 />
                 {filteredLinkOptions.length === 0 ? (
                   <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-                    No matching {isWarehouse ? 'distributors' : 'outlets'} found.
+                    No {isWarehouse ? 'distributors' : 'outlets'}.
                   </p>
                 ) : (
                   <div className="grid max-h-48 gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2">

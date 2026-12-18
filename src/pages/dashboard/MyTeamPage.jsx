@@ -425,15 +425,14 @@ export default function MyTeamPage() {
         {loading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center">
             <div className="mx-auto mb-3 h-9 w-9 rounded-full border-[3px] border-[#0D9488] border-t-transparent animate-spin" />
-            <p className="text-sm font-semibold text-slate-500">Loading team...</p>
+            <p className="text-sm font-semibold text-slate-500">Loading...</p>
           </div>
         ) : viewMode === 'hierarchy' && !search && roleFilter === 'ALL' && statusFilter === 'ALL' ? (
           /* Tree view — only when no filters active */
           hierarchyMembers.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center">
               <Network className="mx-auto mb-3 h-10 w-10 text-slate-200" />
-              <p className="text-sm font-bold text-slate-700">No team hierarchy found</p>
-              <p className="mt-1 text-xs text-slate-400">Your team hierarchy will appear here.</p>
+              <p className="text-sm font-bold text-slate-700">No hierarchy data</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -457,8 +456,8 @@ export default function MyTeamPage() {
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center">
             <Users className="mx-auto mb-3 h-10 w-10 text-slate-200" />
-            <p className="text-sm font-bold text-slate-700">No team members found</p>
-            <p className="mt-1 text-xs text-slate-400">Try adjusting your search or filters.</p>
+            <p className="text-sm font-bold text-slate-700">No members</p>
+            <p className="mt-1 text-xs text-slate-400">Try different search or filters.</p>
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

@@ -403,18 +403,18 @@ export default function SchemesPage() {
         {loading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
             <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-[#0D9488] border-t-transparent" />
-            <p className="text-sm font-semibold text-slate-500">Loading schemes...</p>
+            <p className="text-sm font-semibold text-slate-500">Loading...</p>
           </div>
         ) : filteredSchemes.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
             <Tag className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-            <h2 className="text-base font-bold text-slate-800">No schemes found</h2>
+            <h2 className="text-base font-bold text-slate-800">No schemes</h2>
             <p className="mt-1 text-sm text-slate-500">
               {schemes.length === 0
                 ? isAdmin
-                  ? 'Create your first promotional scheme using the New scheme button.'
-                  : 'No schemes have been published yet.'
-                : 'Try adjusting your search or filter selection.'}
+                  ? 'No schemes yet.'
+                  : 'No schemes.'
+                : 'Try different search or filters.'}
             </p>
           </div>
         ) : (

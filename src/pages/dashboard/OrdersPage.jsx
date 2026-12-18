@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Download,
@@ -146,6 +147,7 @@ export default function OrdersPage() {
   const [saveAsDraft, setSaveAsDraft] = useState(false);
   const [pricePreview, setPricePreview] = useState(null);
   const [previewSignature, setPreviewSignature] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [outletCodesById, setOutletCodesById] = useState({});
   const outletCodeCacheRef = useRef({});
 
@@ -736,7 +738,7 @@ export default function OrdersPage() {
               <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h3 className="text-sm font-extrabold text-slate-800">Products</h3>
-                  <p className="mt-0.5 text-xs text-slate-500">{basketItems.length} product line(s) selected</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{basketItems.length} products selected</p>
                 </div>
                 <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)}
                   placeholder="Search products or SKU" className={`${fieldClass} sm:max-w-xs`} />
@@ -924,7 +926,7 @@ export default function OrdersPage() {
               </nav>
             </div>
             {teamLoading ? (
-              <p className="py-6 text-center text-sm font-medium text-slate-500">Loading direct reports...</p>
+              <p className="py-6 text-center text-sm font-medium text-slate-500">Loading...</p>
             ) : teamMembers.length === 0 ? (
               <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">
                 No direct reports at this level.
@@ -951,7 +953,7 @@ export default function OrdersPage() {
             )}
             {teamPageInfo.totalPages > 1 && (
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-                <span>{teamPageInfo.totalElements} direct report(s)</span>
+                <span>{teamPageInfo.totalElements} members</span>
                 <div className="flex gap-2">
                   <button type="button" disabled={teamPage === 0 || teamLoading}
                     onClick={() => setTeamPage((value) => Math.max(0, value - 1))}
@@ -965,7 +967,16 @@ export default function OrdersPage() {
           </section>
         )}
 
-        <form onSubmit={applyFilters} className="mb-4 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div className="mb-4 rounded-xl sm:rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <button type="button" onClick={() => setFiltersOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-4 py-3 sm:px-5 cursor-pointer transition-colors hover:bg-slate-50/70">
+            <span className="text-sm font-bold text-slate-700">Filters</span>
+            <div className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all duration-300 ${filtersOpen ? 'bg-[#0D9488] text-white rotate-180' : 'bg-slate-100 text-slate-400'}`}>
+              <ChevronDown className="h-4 w-4" />
+            </div>
+          </button>
+          <div className={`overflow-hidden transition-all duration-300 ease-in-out ${filtersOpen ? 'max-h-[300px]' : 'max-h-0'}`}>
+          <form onSubmit={applyFilters} className="px-3 pb-3 sm:px-4 sm:pb-4 pt-0">
           <div className="flex flex-wrap items-end gap-2 sm:gap-3">
             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               From
@@ -1018,6 +1029,8 @@ export default function OrdersPage() {
             </div>
           </div>
         </form>
+          </div>
+        </div>
 
         <div ref={statsRef} className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
           {[
@@ -1036,7 +1049,7 @@ export default function OrdersPage() {
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
             <h2 className="text-sm font-bold text-slate-700">
-              {listLoading ? 'Loading...' : `${pageInfo.totalElements} order(s)`}
+              Orders{!listLoading && `: ${pageInfo.totalElements}`}
             </h2>
             {pageInfo.totalPages > 0 && (
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-500">
@@ -1047,13 +1060,13 @@ export default function OrdersPage() {
           {listLoading ? (
             <div role="status" className="p-10 text-center text-sm font-semibold text-slate-500">
               <LoaderCircle className="mx-auto mb-2 h-5 w-5 animate-spin text-teal-600" />
-              Loading orders...
+              Loading...
             </div>
           ) : orders.length === 0 ? (
             <div className="p-10 text-center">
               <ShoppingCart className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-              <p className="text-sm font-bold text-slate-700">No orders found</p>
-              <p className="mt-1 text-xs text-slate-500">Try another date range or place a new order.</p>
+              <p className="text-sm font-bold text-slate-700">No orders</p>
+              <p className="mt-1 text-xs text-slate-500">Try a different date range or filters.</p>
             </div>
           ) : (
             <div className="overflow-x-auto scrollbar-thin">
@@ -1105,7 +1118,7 @@ export default function OrdersPage() {
           )}
           {pageInfo.totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-xs">
-              <span className="text-slate-400">{pageInfo.totalElements} order(s)</span>
+              <span className="text-slate-400">{pageInfo.totalElements} orders</span>
               <div className="flex items-center gap-1.5">
                 <button type="button" disabled={page === 0 || listLoading}
                   onClick={() => setPage((value) => Math.max(0, value - 1))}

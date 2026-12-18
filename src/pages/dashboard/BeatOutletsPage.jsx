@@ -1,38 +1,22 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ExternalLink, MapPin, Phone, Store } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Store } from 'lucide-react';
 import { getBeatOutletDetails } from '../../services/outletService';
+import { employeeService } from '../../services/employeeService';
 
-const getAddress = (address) => (
-  [
-    address?.line1,
-    address?.line2,
-    address?.area,
-    address?.city,
-    address?.district,
-    address?.state,
-    address?.pinCode,
-  ].filter(Boolean).join(', ')
+const getShortAddress = (address) => (
+  [address?.city, address?.district, address?.state].filter(Boolean).join(', ')
 );
-
-function Info({ label, value }) {
-  if (!value) return null;
-  return (
-    <div>
-      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-1 break-words text-sm font-semibold text-slate-800">{value}</p>
-    </div>
-  );
-}
 
 export default function BeatOutletsPage({
   beat,
   onBack,
-  backLabel = 'Back to My Beats',
+  backLabel = 'Back',
   showAssignmentInfo = false,
 }) {
   const [outlets, setOutlets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [assignedUsers, setAssignedUsers] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -45,10 +29,10 @@ export default function BeatOutletsPage({
           setOutlets(result.outlets);
           const warnings = [];
           if (result.failedReferences.length > 0) {
-            warnings.push(`Could not load details for ${result.failedReferences.length} assigned outlet(s): ${result.failedReferences.join(', ')}`);
+            warnings.push(`${result.failedReferences.length} outlet details unavailable`);
           }
           if (result.linkedLookupFailed) {
-            warnings.push('Could not check for additional outlets linked to this beat.');
+            warnings.push('Some outlet data could not be loaded.');
           }
           setError(warnings.join(' '));
         }
@@ -65,138 +49,158 @@ export default function BeatOutletsPage({
     };
   }, [beat]);
 
+  useEffect(() => {
+    const ids = Array.isArray(beat.assignedUserIds) ? beat.assignedUserIds.filter(Boolean) : [];
+    if (ids.length === 0) return;
+    let active = true;
+    const resolve = async () => {
+      const results = await Promise.allSettled(ids.map((id) => employeeService.getEmployeeById(id)));
+      if (!active) return;
+      setAssignedUsers(
+        results
+          .filter((r) => r.status === 'fulfilled' && r.value)
+          .map((r) => r.value)
+      );
+    };
+    resolve();
+    return () => { active = false; };
+  }, [beat.assignedUserIds]);
+
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
       <div className="mx-auto max-w-[1400px]">
         <button type="button" onClick={onBack}
-          className="mb-3 sm:mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 sm:px-4 sm:py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+          className="mb-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
           <ArrowLeft className="h-4 w-4" /> {backLabel}
         </button>
 
-        <div className="mb-4 sm:mb-6 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-white p-3 sm:p-5 lg:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Beat details</p>
-              <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900">{beat.beatId}</h1>
-              <p className="mt-1 text-sm text-slate-600">
-                {[beat.city, beat.state, beat.territoryId].filter(Boolean).join(' · ') || 'Location not set'}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-slate-500">
-                {Array.isArray(beat.beatDays) ? beat.beatDays.join(', ') : 'Visit days not set'}
-                {beat.frequency ? ` · ${beat.frequency}` : ''}
-              </p>
+        {/* Beat info — compact */}
+        <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <h1 className="text-lg font-extrabold text-slate-900">{beat.beatId}</h1>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                beat.beatStatus === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'
+              }`}>
+                {beat.beatStatus || '—'}
+              </span>
             </div>
-            <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${
-              beat.beatStatus === 'ACTIVE'
-                ? 'bg-emerald-100 text-emerald-700'
-                : 'bg-slate-100 text-slate-600'
-            }`}>
-              {beat.beatStatus || 'STATUS N/A'}
-            </span>
           </div>
-          {showAssignmentInfo && (
-            <p className="mt-4 border-t border-teal-100 pt-3 text-xs font-medium text-slate-600">
-              <span className="font-bold text-slate-700">Assigned to: </span>
-              {(Array.isArray(beat.assignedUserNames) && beat.assignedUserNames.length > 0
-                ? beat.assignedUserNames.join(', ')
-                : beat.userName) || 'No users assigned'}
-            </p>
-          )}
+          <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-slate-600">
+            <span><strong className="text-slate-500">Territory:</strong> {beat.territoryId || '—'}</span>
+            <span><strong className="text-slate-500">Location:</strong> {[beat.city, beat.state].filter(Boolean).join(', ') || '—'}</span>
+            <span><strong className="text-slate-500">Frequency:</strong> {beat.frequency || '—'}</span>
+            <span><strong className="text-slate-500">Days:</strong> {Array.isArray(beat.beatDays) ? beat.beatDays.map(d => d.slice(0, 3)).join(', ') : '—'}</span>
+          </div>
         </div>
 
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Assigned outlets</h2>
-            <p className="text-xs text-slate-500">{loading ? 'Loading...' : `${outlets.length} outlet(s)`}</p>
+        {/* Assigned users */}
+        {showAssignmentInfo && (
+          <div className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Assigned Users</p>
+            <div className="flex flex-wrap gap-2">
+              {assignedUsers.length > 0 ? (
+                assignedUsers.map((u) => (
+                  <span key={u.id} className="inline-flex items-center rounded-lg bg-teal-50 border border-teal-100 px-2.5 py-1 text-xs font-semibold text-teal-800">
+                    {u.fullName || u.userName}
+                  </span>
+                ))
+              ) : (Array.isArray(beat.assignedUserNames) && beat.assignedUserNames.length > 0) ? (
+                beat.assignedUserNames.map((name) => (
+                  <span key={name} className="inline-flex items-center rounded-lg bg-teal-50 border border-teal-100 px-2.5 py-1 text-xs font-semibold text-teal-800">
+                    {name}
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs text-slate-400">No users assigned</span>
+              )}
+            </div>
           </div>
+        )}
+
+        {/* Outlets heading */}
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-700">
+            Outlets{!loading && `: ${outlets.length}`}
+          </h2>
         </div>
 
         {error && (
-          <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
+          <div role="alert" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-[#0D9488] border-t-transparent" />
-            <p className="text-sm font-semibold text-slate-500">Loading outlet information...</p>
+          <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+            <div className="mx-auto mb-2 h-7 w-7 animate-spin rounded-full border-[3px] border-[#0D9488] border-t-transparent" />
+            <p className="text-sm font-semibold text-slate-500">Loading...</p>
           </div>
         ) : outlets.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-            <Store className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-            <h2 className="text-base font-bold text-slate-800">No outlet information found</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              This beat has no linked outlets, or the linked outlet records are unavailable to your account.
-            </p>
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <Store className="mx-auto mb-2 h-7 w-7 text-slate-300" />
+            <p className="text-sm font-bold text-slate-700">No outlets</p>
           </div>
         ) : (
-          <div className="grid gap-2 sm:gap-4 lg:grid-cols-2">
-            {outlets.map((outlet) => {
-              const location = outlet.location;
-              const mapsUrl = location?.latitude != null && location?.longitude != null
-                ? `https://www.google.com/maps?q=${encodeURIComponent(`${location.latitude},${location.longitude}`)}`
-                : '';
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto scrollbar-thin">
+              <table className="w-full min-w-[800px] text-left text-sm">
+                <thead className="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th className="px-4 py-2.5">Outlet</th>
+                    <th className="px-4 py-2.5">Owner</th>
+                    <th className="px-4 py-2.5">Phone</th>
+                    <th className="px-4 py-2.5">Location</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5 text-right">Map</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {outlets.map((outlet) => {
+                    const loc = outlet.location;
+                    const mapsUrl = loc?.latitude != null && loc?.longitude != null
+                      ? `https://www.google.com/maps?q=${encodeURIComponent(`${loc.latitude},${loc.longitude}`)}`
+                      : '';
 
-              return (
-                <article key={outlet.id || outlet.outletCode} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm">
-                  <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-400">{outlet.outletCode || 'Outlet'}</p>
-                      <h3 className="mt-1 truncate text-lg font-extrabold text-slate-900">{outlet.name || 'Unnamed outlet'}</h3>
-                      <p className="mt-1 text-xs font-medium text-slate-500">
-                        {[outlet.type?.replaceAll('_', ' '), outlet.grade ? `Grade ${outlet.grade}` : null, outlet.status]
-                          .filter(Boolean).join(' · ')}
-                      </p>
-                    </div>
-                    {outlet.phoneNumber && (
-                      <a href={`tel:${outlet.phoneNumber}`} aria-label={`Call ${outlet.name || 'outlet'}`}
-                        className="shrink-0 rounded-xl bg-teal-50 p-2.5 text-[#0D9488] hover:bg-teal-100">
-                        <Phone className="h-4 w-4" />
-                      </a>
-                    )}
-                  </div>
-
-                  <div className="grid gap-4 py-4 sm:grid-cols-2">
-                    <Info label="Owner" value={outlet.ownerName} />
-                    <Info label="Phone" value={outlet.phoneNumber} />
-                    <Info label="Alternate phone" value={outlet.alternatePhoneNumber} />
-                    <Info label="Email" value={outlet.email} />
-                    <Info label="GSTIN" value={outlet.gstNumber} />
-                    <Info label="External code" value={outlet.externalCode} />
-                    <Info label="Territory" value={outlet.territoryId} />
-                  </div>
-
-                  <div className="border-t border-slate-100 py-4">
-                    <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                      <MapPin className="h-4 w-4 text-[#0D9488]" /> Address
-                    </div>
-                    {getAddress(outlet.address) ? (
-                      <p className="text-sm font-medium leading-6 text-slate-700">
-                        {getAddress(outlet.address)}
-                        {outlet.address?.landmark ? <span className="block text-xs text-slate-500">Landmark: {outlet.address.landmark}</span> : null}
-                      </p>
-                    ) : (
-                      <p className="text-sm text-slate-400">Address not available.</p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs font-medium text-slate-600">
-                      {location?.latitude != null && location?.longitude != null
-                        ? `Lat ${location.latitude}, Long ${location.longitude}`
-                        : 'Location coordinates not available.'}
-                    </p>
-                    {mapsUrl && (
-                      <a href={mapsUrl} target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D9488] hover:text-[#0F766E]">
-                        Open map <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+                    return (
+                      <tr key={outlet.id || outlet.outletCode} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5">
+                          <p className="font-bold text-slate-800 truncate max-w-[200px]">{outlet.name || 'Unnamed'}</p>
+                          <p className="text-[11px] text-slate-400">{outlet.outletCode || ''}{outlet.type ? ` · ${outlet.type.replaceAll('_', ' ')}` : ''}</p>
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-700">{outlet.ownerName || '—'}</td>
+                        <td className="px-4 py-2.5">
+                          {outlet.phoneNumber ? (
+                            <a href={`tel:${outlet.phoneNumber}`} className="text-[#0D9488] font-medium hover:underline">{outlet.phoneNumber}</a>
+                          ) : '—'}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-600 max-w-[200px] truncate">{getShortAddress(outlet.address) || '—'}</td>
+                        <td className="px-4 py-2.5">
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            outlet.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                          }`}>
+                            {outlet.status || '—'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          {mapsUrl ? (
+                            <a href={mapsUrl} target="_blank" rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-bold text-[#0D9488] hover:text-[#0F766E]">
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <span className="text-xs text-slate-300">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 text-xs font-medium text-slate-400">
+              {outlets.length} outlets
+            </div>
           </div>
         )}
       </div>

@@ -623,13 +623,12 @@ export default function OutletManagementPage() {
 
         {loading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm font-semibold text-slate-500">
-            Loading outlets...
+            Loading...
           </div>
         ) : filteredOutlets.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
             <Store className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-            <h3 className="font-bold text-slate-800">No outlets found</h3>
-            <p className="mt-1 text-xs text-slate-500">Add an outlet, then assign it to a beat.</p>
+            <h3 className="font-bold text-slate-800">No outlets</h3>
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

@@ -133,12 +133,12 @@ export default function ProductPricingPage() {
         {loading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
             <div className="w-8 h-8 border-4 border-[#0D9488] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-            <p className="text-sm font-semibold text-slate-500">Loading products...</p>
+            <p className="text-sm font-semibold text-slate-500">Loading...</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
             <IndianRupee className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-            <p className="text-sm font-bold text-slate-700">No products found.</p>
+            <p className="text-sm font-bold text-slate-700">No products</p>
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -177,7 +177,7 @@ export default function ProductPricingPage() {
               </table>
             </div>
             <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-xs text-slate-500">
-              {filtered.length} product(s) {search.trim() ? 'matched' : 'total'}
+              {filtered.length} products
             </div>
           </div>
         )}
@@ -283,7 +283,7 @@ export default function ProductPricingPage() {
                 {priceLoading ? (
                   <div className="rounded-xl bg-slate-50 p-8 text-center">
                     <div className="w-6 h-6 border-3 border-[#0D9488] border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-                    <p className="text-sm text-slate-500">Loading history...</p>
+                    <p className="text-sm text-slate-500">Loading...</p>
                   </div>
                 ) : priceHistory.length === 0 ? (
                   <div className="rounded-xl bg-slate-50 p-8 text-center">

@@ -114,7 +114,7 @@ export default function TerritoryManagementPage() {
             className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Territories
+            Back
           </button>
 
           <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -221,12 +221,12 @@ export default function TerritoryManagementPage() {
 
         {loading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm font-semibold text-slate-500">
-            Loading territories...
+            Loading...
           </div>
         ) : filteredTerritories.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
             <Map className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-            <h3 className="font-bold text-slate-800">No territories found</h3>
+            <h3 className="font-bold text-slate-800">No territories</h3>
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

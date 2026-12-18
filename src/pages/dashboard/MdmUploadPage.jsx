@@ -120,7 +120,7 @@ export default function MdmUploadPage() {
             if (job.status === 'COMPLETED') {
               const label = job.dryRun ? 'Validation' : 'Import';
               if (job.failedRows === 0) {
-                toast.success(`${label} complete: ${job.passedRows} row(s) succeeded.`);
+                toast.success(`${label} complete: ${job.passedRows} rows passed.`);
               } else {
                 toast(`${label} complete: ${job.passedRows} passed, ${job.failedRows} failed.`, { icon: '⚠️' });
               }
@@ -778,7 +778,7 @@ export default function MdmUploadPage() {
               </div>
 
               {filteredRows.length === 0 ? (
-                <p className="p-8 text-center text-sm text-slate-500">No matching rows found.</p>
+                <p className="p-8 text-center text-sm text-slate-500">No matching rows.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[680px] text-left text-xs sm:text-sm">
