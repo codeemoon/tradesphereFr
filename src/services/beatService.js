@@ -61,6 +61,6 @@ export const beatService = {
       status: 'ACTIVE',
       limit: '500',
     }).toString();
-    return await fetchApi(`/outlets/serach?${query}`);
+    return await fetchApi(`/outlets/search?${query}`);
   },
 };

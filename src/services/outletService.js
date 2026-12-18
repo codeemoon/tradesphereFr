@@ -8,7 +8,7 @@ export const outletService = {
 
   getVisibleOutlets: async () => {
     const query = new URLSearchParams({ limit: '500' }).toString();
-    return await fetchApi(`/outlets/serach?${query}`);
+    return await fetchApi(`/outlets/search?${query}`);
   },
 
   getOutletById: async (outletId) => {
