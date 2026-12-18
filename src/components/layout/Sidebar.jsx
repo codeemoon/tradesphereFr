@@ -6,7 +6,7 @@ import gsap from 'gsap';
 
 const navItems = [
   // --- Dashboard ---
-  { id: 'dashboard', name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, adminOnly: true },
+  { id: 'dashboard', name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
 
   // --- Daily operations (all roles) ---
   {

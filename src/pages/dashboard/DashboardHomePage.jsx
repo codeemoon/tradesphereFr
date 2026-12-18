@@ -1,14 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Activity,
-  ArrowDownRight,
-  ArrowUpRight,
-  CalendarDays,
   ChevronDown,
-  Clock,
-  IndianRupee,
   MapPin,
   Package,
+  PhoneCall,
   RefreshCw,
   ShoppingCart,
   TrendingUp,
@@ -16,37 +11,18 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
+  BarChart, Bar, LineChart, Line,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ComposedChart,
 } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { dashboardService } from '../../services/dashboardService';
 import PageHeader from '../../components/ui/PageHeader';
 
 const TEAL = '#0D9488';
-const CHART_COLORS = ['#0D9488', '#6366F1', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#10B981', '#3B82F6', '#F97316', '#06B6D4'];
+const NAVY = '#1E3A5F';
+const ORANGE = '#E8752A';
+const CHART_COLORS = ['#1E3A5F', '#E8752A', '#0D9488', '#6366F1', '#F59E0B', '#8B5CF6', '#3B82F6', '#EC4899'];
 
-const ORDER_STATUS_COLORS = {
-  DRAFT: '#94A3B8', PLACED: '#3B82F6', SUBMITTED: '#6366F1', PENDING_APPROVAL: '#F59E0B',
-  APPROVED: '#10B981', PARTIALLY_FULFILLED: '#8B5CF6', DELIVERED: '#0D9488',
-  CANCELLED: '#EF4444', RETURNED: '#F97316', REJECTED: '#DC2626',
-};
-
-const VISIT_STATUS_COLORS = {
-  PLANNED: '#6366F1', CHECK_IN: '#3B82F6', IN_PROGRESS: '#F59E0B',
-  COMPLETED: '#0D9488', MISSED: '#EF4444', CANCELLED: '#94A3B8',
-};
-
-const OUTLET_STATUS_COLORS = {
-  ACTIVE: '#0D9488', INACTIVE: '#94A3B8', BLOCKED: '#EF4444', PENDING_APPROVAL: '#F59E0B',
-};
-
-const VISIT_OUTCOME_COLORS = {
-  ORDER_TAKEN: '#0D9488', NO_ORDER: '#94A3B8', OUTLET_CLOSED: '#EF4444',
-  OWNER_NOT_AVAILABLE: '#F59E0B', FOLLOW_UP_REQUIRED: '#6366F1', OTHER: '#8B5CF6',
-};
-
-const formatLabel = (v) => v ? v.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '';
 const formatCurrency = (v) => {
   if (!v && v !== 0) return '₹0';
   const n = Number(v);
@@ -74,26 +50,20 @@ function getRangeDates(range) {
   return { from: monthStart.toISOString().split('T')[0], to };
 }
 
-function KpiCard({ title, value, subtitle, icon: Icon, color, trend }) {
+function KpiCard({ title, value, subtitle, icon: Icon, color }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
-      <div className="absolute -right-3 -top-3 h-20 w-20 rounded-full opacity-[0.07]" style={{ background: color }} />
+    <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <div className="absolute -right-3 -top-3 h-16 w-16 rounded-full opacity-[0.07]" style={{ background: color }} />
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</p>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{value}</p>
-          {subtitle && <p className="mt-1 text-xs font-medium text-slate-500">{subtitle}</p>}
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{title}</p>
+          <p className="mt-1.5 text-xl font-extrabold text-slate-900">{value}</p>
+          {subtitle && <p className="mt-0.5 text-[11px] font-medium text-slate-500">{subtitle}</p>}
         </div>
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: `${color}15` }}>
-          <Icon className="h-5 w-5" style={{ color }} />
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: `${color}15` }}>
+          <Icon className="h-4 w-4" style={{ color }} />
         </div>
       </div>
-      {trend !== undefined && (
-        <div className={`mt-3 flex items-center gap-1 text-xs font-bold ${trend >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
-          {trend >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-          {Math.abs(trend)}% from previous period
-        </div>
-      )}
     </div>
   );
 }
@@ -107,44 +77,7 @@ function ChartCard({ title, children, className = '' }) {
   );
 }
 
-function MiniTable({ title, columns, rows, emptyMsg = 'No data available' }) {
-  return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-5 py-3">
-        <h3 className="text-sm font-bold text-slate-700">{title}</h3>
-      </div>
-      <div className="max-h-72 overflow-y-auto">
-        {rows.length === 0 ? (
-          <p className="p-5 text-center text-xs text-slate-400">{emptyMsg}</p>
-        ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <tr>{columns.map((c) => <th key={c.key} className="px-5 py-2.5">{c.label}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map((row, i) => (
-                <tr key={i} className="hover:bg-slate-50/50">
-                  {columns.map((c) => <td key={c.key} className="px-5 py-2.5 text-slate-700 font-medium">{c.render ? c.render(row) : row[c.key]}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function StatusBadge({ status, colorMap }) {
-  const bg = colorMap[status] || '#94A3B8';
-  return (
-    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style={{ background: bg }}>
-      {formatLabel(status)}
-    </span>
-  );
-}
-
-const CustomTooltip = ({ active, payload, label }) => {
+const ChartTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg">
@@ -152,7 +85,7 @@ const CustomTooltip = ({ active, payload, label }) => {
       {payload.map((p, i) => (
         <p key={i} className="text-xs text-slate-500">
           <span className="inline-block h-2 w-2 rounded-full mr-1.5" style={{ background: p.color }} />
-          {p.name}: <span className="font-bold text-slate-700">{typeof p.value === 'number' && p.name?.includes('Value') ? formatCurrency(p.value) : formatNum(p.value)}</span>
+          {p.name}: <span className="font-bold text-slate-700">{typeof p.value === 'number' && p.name?.toLowerCase().includes('value') ? formatCurrency(p.value) : formatNum(p.value)}</span>
         </p>
       ))}
     </div>
@@ -162,126 +95,36 @@ const CustomTooltip = ({ active, payload, label }) => {
 export default function DashboardHomePage() {
   const { user: authUser } = useAuth();
   const currentUser = authUser?.user || authUser;
-  const isAdmin = currentUser?.role === 'ADMIN';
 
-  const [range, setRange] = useState('7d');
+  const [range, setRange] = useState('month');
   const [loading, setLoading] = useState(true);
-  const [orders, setOrders] = useState([]);
-  const [orderTotals, setOrderTotals] = useState(null);
-  const [outlets, setOutlets] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [visits, setVisits] = useState([]);
-  const [activities, setActivities] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState('');
 
   const loadData = async () => {
     setLoading(true);
+    setError('');
     const { from, to } = getRangeDates(range);
     try {
-      const results = await Promise.allSettled([
-        dashboardService.getTeamOrders(from, to),
-        dashboardService.getOutlets(),
-        dashboardService.getUsers(),
-        dashboardService.getVisits(from, to),
-        dashboardService.getActivities(from, to),
-      ]);
-      const [ordersRes, outletsRes, usersRes, visitsRes, activitiesRes] = results;
-
-      if (ordersRes.status === 'fulfilled' && ordersRes.value) {
-        setOrders(ordersRes.value.items || []);
-        setOrderTotals(ordersRes.value.totals || null);
-      }
-      if (outletsRes.status === 'fulfilled') setOutlets(Array.isArray(outletsRes.value) ? outletsRes.value : []);
-      if (usersRes.status === 'fulfilled') setUsers(Array.isArray(usersRes.value) ? usersRes.value : []);
-      if (visitsRes.status === 'fulfilled') setVisits(Array.isArray(visitsRes.value) ? visitsRes.value : []);
-      if (activitiesRes.status === 'fulfilled') setActivities(Array.isArray(activitiesRes.value) ? activitiesRes.value : []);
-    } catch { /* errors handled per-call */ }
+      const data = await dashboardService.getStats(from, to);
+      setStats(data);
+    } catch (err) {
+      setError(err.message || 'Failed to load dashboard');
+    }
     setLoading(false);
   };
 
   useEffect(() => { loadData(); }, [range]);
 
-  // --- Computed data ---
-  const activeOutlets = outlets.filter((o) => o.status === 'ACTIVE').length;
-  const activeUsers = users.filter((u) => u.status === 'ACTIVE').length;
-  const todayVisits = visits.filter((v) => {
-    const vd = v.visitDay || '';
-    return vd === dashboardService.today();
-  }).length;
-
-  const orderStatusData = useMemo(() => {
-    const map = {};
-    orders.forEach((o) => { map[o.status] = (map[o.status] || 0) + 1; });
-    return Object.entries(map).map(([name, value]) => ({ name: formatLabel(name), value, fill: ORDER_STATUS_COLORS[name] || '#94A3B8' }));
-  }, [orders]);
-
-  const orderTrendData = useMemo(() => {
-    const map = {};
-    orders.forEach((o) => {
-      const d = o.orderDate ? new Date(o.orderDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : 'Unknown';
-      if (!map[d]) map[d] = { date: d, count: 0, value: 0 };
-      map[d].count += 1;
-      map[d].value += Number(o.grandTotal || 0);
-    });
-    return Object.values(map).slice(-15);
-  }, [orders]);
-
-  const visitStatusData = useMemo(() => {
-    const map = {};
-    visits.forEach((v) => { map[v.status] = (map[v.status] || 0) + 1; });
-    return Object.entries(map).map(([name, value]) => ({ name: formatLabel(name), value, fill: VISIT_STATUS_COLORS[name] || '#94A3B8' }));
-  }, [visits]);
-
-  const visitOutcomeData = useMemo(() => {
-    const map = {};
-    visits.forEach((v) => {
-      if (v.outcome) map[v.outcome] = (map[v.outcome] || 0) + 1;
-    });
-    return Object.entries(map).map(([name, value]) => ({ name: formatLabel(name), value, fill: VISIT_OUTCOME_COLORS[name] || '#94A3B8' }));
-  }, [visits]);
-
-  const outletStatusData = useMemo(() => {
-    const map = {};
-    outlets.forEach((o) => { map[o.status] = (map[o.status] || 0) + 1; });
-    return Object.entries(map).map(([name, value]) => ({ name: formatLabel(name), value, fill: OUTLET_STATUS_COLORS[name] || '#94A3B8' }));
-  }, [outlets]);
-
-  const topSalesReps = useMemo(() => {
-    const map = {};
-    orders.forEach((o) => {
-      const name = o.createdByName || o.createdBy || 'Unknown';
-      if (!map[name]) map[name] = { name, orders: 0, value: 0 };
-      map[name].orders += 1;
-      map[name].value += Number(o.grandTotal || 0);
-    });
-    return Object.values(map).sort((a, b) => b.value - a.value).slice(0, 8);
-  }, [orders]);
-
-  const activityTypeData = useMemo(() => {
-    const map = {};
-    activities.forEach((a) => { map[a.type] = (map[a.type] || 0) + 1; });
-    return Object.entries(map).map(([name, value], i) => ({ name: formatLabel(name), value, fill: CHART_COLORS[i % CHART_COLORS.length] }));
-  }, [activities]);
-
-  const recentOrders = useMemo(() =>
-    [...orders].sort((a, b) => new Date(b.orderDate || 0) - new Date(a.orderDate || 0)).slice(0, 8),
-  [orders]);
-
-  const pendingOutlets = useMemo(() =>
-    outlets.filter((o) => o.status === 'PENDING_APPROVAL').slice(0, 8),
-  [outlets]);
-
-  const usersByRole = useMemo(() => {
-    const map = {};
-    users.forEach((u) => { map[u.role] = (map[u.role] || 0) + 1; });
-    return Object.entries(map).map(([name, value], i) => ({ name: formatLabel(name), value, fill: CHART_COLORS[i % CHART_COLORS.length] }));
-  }, [users]);
+  const stateData = stats?.stateWise || [];
+  const brandData = stats?.brandWise || [];
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <div className="p-4 sm:p-6 lg:p-8 space-y-6">
         <PageHeader
           title="Dashboard"
-          subtitle={`Welcome back, ${currentUser?.fullName || currentUser?.userName}`}
+          subtitle={currentUser?.fullName || currentUser?.userName}
           actions={
             <>
               <div className="relative">
@@ -294,215 +137,226 @@ export default function DashboardHomePage() {
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/60" />
               </div>
-              <button
-                onClick={loadData}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                Refresh
+              <button onClick={loadData} disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-white/25 disabled:opacity-50">
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
               </button>
             </>
           }
         />
+
+        {error && <p className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">{error}</p>}
+
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-          <KpiCard title="Total Orders" value={formatNum(orderTotals?.totalOrders ?? orders.length)} icon={ShoppingCart} color="#0D9488" />
-          <KpiCard title="Order Value" value={formatCurrency(orderTotals?.orderValue)} icon={IndianRupee} color="#6366F1" />
-          <KpiCard title="Pending Amt" value={formatCurrency(orderTotals?.pendingAmount)} icon={Clock} color="#F59E0B" />
-          <KpiCard title="Active Outlets" value={formatNum(activeOutlets)} subtitle={`of ${formatNum(outlets.length)} total`} icon={MapPin} color="#8B5CF6" />
-          <KpiCard title="Active Users" value={formatNum(activeUsers)} subtitle={`of ${formatNum(users.length)} total`} icon={Users} color="#3B82F6" />
-          <KpiCard title="Visits (Period)" value={formatNum(visits.length)} subtitle={`${todayVisits} today`} icon={CalendarDays} color="#EC4899" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+          <KpiCard title="Team" value={formatNum(stats?.activeMembers)} subtitle={`of ${formatNum(stats?.totalTeamMembers)} total`} icon={Users} color="#3B82F6" />
+          <KpiCard title="Total Calls" value={formatNum(stats?.totalCalls)} icon={PhoneCall} color={NAVY} />
+          <KpiCard title="Productive" value={formatNum(stats?.productiveCalls)} subtitle={`${stats?.productivityPercent ?? 0}%`} icon={TrendingUp} color={TEAL} />
+          <KpiCard title="Orders" value={formatNum(stats?.totalOrders)} icon={ShoppingCart} color="#6366F1" />
+          <KpiCard title="Order Value" value={formatCurrency(stats?.totalOrderValue)} icon={Package} color={ORANGE} />
+          <KpiCard title="Outlets Covered" value={formatNum(stats?.outletsPunched)} subtitle={`${stats?.outletPunchedPercent ?? 0}% of ${formatNum(stats?.totalOutlets)}`} icon={MapPin} color="#8B5CF6" />
         </div>
 
-        {/* Row 1: Order Trend + Order Status */}
-        <div className="grid gap-6 lg:grid-cols-5">
-          <ChartCard title="Order Trend" className="lg:col-span-3">
-            {orderTrendData.length === 0 ? (
-              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No orders in this period</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <AreaChart data={orderTrendData}>
-                  <defs>
-                    <linearGradient id="gTeal" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={TEAL} stopOpacity={0.3} />
-                      <stop offset="100%" stopColor={TEAL} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                  <YAxis tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="count" name="Orders" stroke={TEAL} fill="url(#gTeal)" strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </ChartCard>
-
-          <ChartCard title="Order Status" className="lg:col-span-2">
-            {orderStatusData.length === 0 ? (
-              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No data</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie data={orderStatusData} cx="50%" cy="50%" innerRadius={55} outerRadius={90} paddingAngle={3} dataKey="value" nameKey="name">
-                    {orderStatusData.map((e, i) => <Cell key={i} fill={e.fill} />)}
-                  </Pie>
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend iconType="circle" iconSize={8} formatter={(v) => <span className="text-[11px] text-slate-600">{v}</span>} />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </ChartCard>
-        </div>
-
-        {/* Row 2: Visit Status + Visit Outcomes */}
+        {/* Row 1: TC & PC by State (Line) + Order Qty by State (Bar) */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <ChartCard title="Visit Status">
-            {visitStatusData.length === 0 ? (
-              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No visits in this period</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={visitStatusData} barSize={36}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                  <YAxis tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="value" name="Visits" radius={[6, 6, 0, 0]}>
-                    {visitStatusData.map((e, i) => <Cell key={i} fill={e.fill} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </ChartCard>
-
-          <ChartCard title="Visit Outcomes">
-            {visitOutcomeData.length === 0 ? (
-              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No outcome data</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie data={visitOutcomeData} cx="50%" cy="50%" innerRadius={55} outerRadius={90} paddingAngle={3} dataKey="value" nameKey="name">
-                    {visitOutcomeData.map((e, i) => <Cell key={i} fill={e.fill} />)}
-                  </Pie>
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend iconType="circle" iconSize={8} formatter={(v) => <span className="text-[11px] text-slate-600">{v}</span>} />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </ChartCard>
-        </div>
-
-        {/* Row 3: Top Sales Reps + Outlet Status */}
-        <div className="grid gap-6 lg:grid-cols-5">
-          <ChartCard title="Top Sales Reps (by Value)" className="lg:col-span-3">
-            {topSalesReps.length === 0 ? (
+          <ChartCard title="TC & PC — State Wise">
+            {stateData.length === 0 ? (
               <p className="flex h-56 items-center justify-center text-xs text-slate-400">No data</p>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={topSalesReps} layout="vertical" barSize={20}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 10, fill: '#94A3B8' }} tickFormatter={formatCurrency} />
-                  <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#64748B' }} width={100} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="value" name="Order Value" fill={TEAL} radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </ChartCard>
-
-          <ChartCard title="Outlet Status" className="lg:col-span-2">
-            {outletStatusData.length === 0 ? (
-              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No data</p>
-            ) : (
-              <div>
-                <ResponsiveContainer width="100%" height={200}>
-                  <PieChart>
-                    <Pie data={outletStatusData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value" nameKey="name">
-                      {outletStatusData.map((e, i) => <Cell key={i} fill={e.fill} />)}
-                    </Pie>
-                    <Tooltip content={<CustomTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="flex flex-wrap justify-center gap-3 mt-2">
-                  {outletStatusData.map((d) => (
-                    <div key={d.name} className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: d.fill }} />
-                      <span className="text-[11px] text-slate-500">{d.name} ({d.value})</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </ChartCard>
-        </div>
-
-        {/* Row 4: Activity Type + Users by Role */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <ChartCard title="Activity Types">
-            {activityTypeData.length === 0 ? (
-              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No activities in this period</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={activityTypeData} barSize={40}>
+                <LineChart data={stateData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#94A3B8' }} interval={0} angle={-15} textAnchor="end" height={50} />
+                  <XAxis dataKey="state" tick={{ fontSize: 9, fill: '#64748B' }} interval={0} angle={-20} textAnchor="end" height={50} />
                   <YAxis tick={{ fontSize: 10, fill: '#94A3B8' }} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="value" name="Activities" radius={[6, 6, 0, 0]}>
-                    {activityTypeData.map((e, i) => <Cell key={i} fill={e.fill} />)}
-                  </Bar>
+                  <Tooltip content={<ChartTooltip />} />
+                  <Legend iconType="circle" iconSize={8} formatter={(v) => <span className="text-[11px] text-slate-600">{v}</span>} />
+                  <Line type="monotone" dataKey="totalCalls" name="TC" stroke={NAVY} strokeWidth={2} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="productiveCalls" name="PC" stroke={ORANGE} strokeWidth={2} dot={{ r: 3 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </ChartCard>
+
+          <ChartCard title="Order Qty — State Wise">
+            {stateData.length === 0 ? (
+              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No data</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={stateData} barSize={28}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="state" tick={{ fontSize: 9, fill: '#64748B' }} interval={0} angle={-20} textAnchor="end" height={50} />
+                  <YAxis tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                  <Tooltip content={<ChartTooltip />} />
+                  <Legend iconType="circle" iconSize={8} formatter={(v) => <span className="text-[11px] text-slate-600">{v}</span>} />
+                  <Bar dataKey="orderQty" name="Order Qty" fill={NAVY} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="orderCount" name="Orders" fill={ORANGE} radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </ChartCard>
+        </div>
+
+        {/* Row 2: Outlet Punched by State (Bar) + Productivity % by State (Bar) */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ChartCard title="Outlets Covered — State Wise">
+            {stateData.length === 0 ? (
+              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No data</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={stateData} barSize={32}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="state" tick={{ fontSize: 9, fill: '#64748B' }} interval={0} angle={-20} textAnchor="end" height={50} />
+                  <YAxis tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                  <Tooltip content={<ChartTooltip />} />
+                  <Bar dataKey="outletsPunched" name="Covered" fill={NAVY} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
           </ChartCard>
 
-          <ChartCard title="Users by Role">
-            {usersByRole.length === 0 ? (
+          <ChartCard title="Productivity % — State Wise">
+            {stateData.length === 0 ? (
               <p className="flex h-56 items-center justify-center text-xs text-slate-400">No data</p>
             ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie data={usersByRole} cx="50%" cy="50%" innerRadius={55} outerRadius={90} paddingAngle={3} dataKey="value" nameKey="name">
-                    {usersByRole.map((e, i) => <Cell key={i} fill={e.fill} />)}
-                  </Pie>
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend iconType="circle" iconSize={8} formatter={(v) => <span className="text-[11px] text-slate-600">{v}</span>} />
-                </PieChart>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={stateData} barSize={32}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="state" tick={{ fontSize: 9, fill: '#64748B' }} interval={0} angle={-20} textAnchor="end" height={50} />
+                  <YAxis tick={{ fontSize: 10, fill: '#94A3B8' }} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip content={<ChartTooltip />} />
+                  <Bar dataKey="productivityPercent" name="Productivity %" fill={TEAL} radius={[4, 4, 0, 0]} label={{ position: 'top', fontSize: 10, fill: '#0D9488', formatter: (v) => `${v}%` }} />
+                </BarChart>
               </ResponsiveContainer>
             )}
           </ChartCard>
         </div>
 
-        {/* Row 5: Recent Orders + Pending Outlets */}
+        {/* Row 3: Brand Wise Sales (Bar + Line combo) + Outlet Punched % (Horizontal) */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <MiniTable
-            title="Recent Orders"
-            columns={[
-              { key: 'orderNumber', label: 'Order #' },
-              { key: 'outletName', label: 'Outlet', render: (r) => r.outletName || r.outletCode || '—' },
-              { key: 'grandTotal', label: 'Amount', render: (r) => formatCurrency(r.grandTotal) },
-              { key: 'status', label: 'Status', render: (r) => <StatusBadge status={r.status} colorMap={ORDER_STATUS_COLORS} /> },
-              { key: 'createdByName', label: 'By', render: (r) => r.createdByName || '—' },
-            ]}
-            rows={recentOrders}
-            emptyMsg="No recent orders"
-          />
+          <ChartCard title="Brand Wise Sales">
+            {brandData.length === 0 ? (
+              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No data</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
+                <ComposedChart data={brandData} barSize={36}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis dataKey="brand" tick={{ fontSize: 9, fill: '#64748B' }} interval={0} angle={-15} textAnchor="end" height={60} />
+                  <YAxis yAxisId="qty" tick={{ fontSize: 10, fill: '#94A3B8' }} />
+                  <YAxis yAxisId="val" orientation="right" tick={{ fontSize: 10, fill: '#94A3B8' }} tickFormatter={formatCurrency} />
+                  <Tooltip content={<ChartTooltip />} />
+                  <Legend iconType="circle" iconSize={8} formatter={(v) => <span className="text-[11px] text-slate-600">{v}</span>} />
+                  <Bar yAxisId="qty" dataKey="orderQty" name="Qty" fill={NAVY} radius={[4, 4, 0, 0]} />
+                  <Line yAxisId="val" type="monotone" dataKey="orderValue" name="Value" stroke={ORANGE} strokeWidth={2} dot={{ r: 3 }} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            )}
+          </ChartCard>
 
-          <MiniTable
-            title="Pending Approvals (Outlets)"
-            columns={[
-              { key: 'outletCode', label: 'Code' },
-              { key: 'name', label: 'Name' },
-              { key: 'city', label: 'City', render: (r) => r.city || '—' },
-              { key: 'type', label: 'Type', render: (r) => formatLabel(r.type) },
-            ]}
-            rows={pendingOutlets}
-            emptyMsg="No pending approvals"
-          />
+          <ChartCard title="Outlet Coverage % — State Wise">
+            {stateData.length === 0 ? (
+              <p className="flex h-56 items-center justify-center text-xs text-slate-400">No data</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={stateData} layout="vertical" barSize={18}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 10, fill: '#94A3B8' }} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+                  <YAxis type="category" dataKey="state" tick={{ fontSize: 10, fill: '#64748B' }} width={90} />
+                  <Tooltip content={<ChartTooltip />} />
+                  <Bar dataKey="outletPunchedPercent" name="Coverage %" fill={NAVY} radius={[0, 4, 4, 0]}
+                    label={{ position: 'right', fontSize: 10, fill: '#1E3A5F', formatter: (v) => `${v}%` }} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </ChartCard>
         </div>
 
-        {/* Loading overlay */}
+        {/* Row 4: State-wise data table */}
+        {stateData.length > 0 && (
+          <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="border-b border-slate-100 px-5 py-3">
+              <h3 className="text-sm font-bold text-slate-700">State Wise Summary</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left text-xs">
+                <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th className="px-4 py-2.5">State</th>
+                    <th className="px-4 py-2.5 text-right">TC</th>
+                    <th className="px-4 py-2.5 text-right">PC</th>
+                    <th className="px-4 py-2.5 text-right">Productivity</th>
+                    <th className="px-4 py-2.5 text-right">Orders</th>
+                    <th className="px-4 py-2.5 text-right">Order Qty</th>
+                    <th className="px-4 py-2.5 text-right">Order Value</th>
+                    <th className="px-4 py-2.5 text-right">Outlets Covered</th>
+                    <th className="px-4 py-2.5 text-right">Coverage %</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {stateData.map((s) => (
+                    <tr key={s.state} className="hover:bg-slate-50/50">
+                      <td className="px-4 py-2.5 font-semibold text-slate-800">{s.state}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{formatNum(s.totalCalls)}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{formatNum(s.productiveCalls)}</td>
+                      <td className="px-4 py-2.5 text-right font-bold text-teal-700">{s.productivityPercent}%</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{formatNum(s.orderCount)}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{formatNum(s.orderQty)}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{formatCurrency(s.orderValue)}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{formatNum(s.outletsPunched)} / {formatNum(s.totalOutlets)}</td>
+                      <td className="px-4 py-2.5 text-right font-bold text-indigo-700">{s.outletPunchedPercent}%</td>
+                    </tr>
+                  ))}
+                  {/* Grand total row */}
+                  <tr className="bg-slate-50 font-bold">
+                    <td className="px-4 py-2.5 text-slate-900">Grand Total</td>
+                    <td className="px-4 py-2.5 text-right text-slate-900">{formatNum(stats?.totalCalls)}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-900">{formatNum(stats?.productiveCalls)}</td>
+                    <td className="px-4 py-2.5 text-right text-teal-800">{stats?.productivityPercent}%</td>
+                    <td className="px-4 py-2.5 text-right text-slate-900">{formatNum(stats?.totalOrders)}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-900">{formatNum(stateData.reduce((s, r) => s + (r.orderQty || 0), 0))}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-900">{formatCurrency(stats?.totalOrderValue)}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-900">{formatNum(stats?.outletsPunched)} / {formatNum(stats?.totalOutlets)}</td>
+                    <td className="px-4 py-2.5 text-right text-indigo-800">{stats?.outletPunchedPercent}%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Brand wise table */}
+        {brandData.length > 0 && (
+          <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="border-b border-slate-100 px-5 py-3">
+              <h3 className="text-sm font-bold text-slate-700">Brand Wise Summary</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th className="px-4 py-2.5">Brand</th>
+                    <th className="px-4 py-2.5 text-right">Order Qty</th>
+                    <th className="px-4 py-2.5 text-right">Order Value</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {brandData.map((b) => (
+                    <tr key={b.brand} className="hover:bg-slate-50/50">
+                      <td className="px-4 py-2.5 font-semibold text-slate-800">{b.brand}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{formatNum(b.orderQty)}</td>
+                      <td className="px-4 py-2.5 text-right text-slate-700">{formatCurrency(b.orderValue)}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-slate-50 font-bold">
+                    <td className="px-4 py-2.5 text-slate-900">Total</td>
+                    <td className="px-4 py-2.5 text-right text-slate-900">{formatNum(brandData.reduce((s, b) => s + (b.orderQty || 0), 0))}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-900">{formatCurrency(brandData.reduce((s, b) => s + Number(b.orderValue || 0), 0))}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {loading && (
           <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
             <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />

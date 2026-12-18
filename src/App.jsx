@@ -63,7 +63,7 @@ function AppRoutes() {
 
       <Route element={<DashboardLayout />}>
         <Route index element={<Navigate to={defaultPath} replace />} />
-        <Route path="/dashboard" element={<RequireRole adminOnly><DashboardHomePage /></RequireRole>} />
+        <Route path="/dashboard" element={<DashboardHomePage />} />
         <Route path="/products" element={<ProductPage />} />
         <Route path="/products/brands" element={<ProductMastersPage key="BRAND" entity="BRAND" />} />
         <Route path="/products/categories" element={<ProductMastersPage key="CATEGORY" entity="CATEGORY" />} />

@@ -14,6 +14,13 @@ const daysAgo = (n) => {
 };
 
 export const dashboardService = {
+  getStats: (from, to) => {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    return fetchApi(`/dashboard/stats?${params}`);
+  },
+
   getOrders: (fromDate, toDate, status) => {
     const params = new URLSearchParams({ fromDate, toDate });
     if (status) params.set('status', status);

@@ -58,6 +58,22 @@ const getInitialPlannedDate = (storageKey) => {
   return today;
 };
 
+const CHECK_IN_RADIUS_METERS = 100;
+
+const haversineDistance = (lat1, lon1, lat2, lon2) => {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6_371_000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+const formatDistance = (meters) =>
+  meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+
 const getOutletAddress = (address) => (
   [
     address?.line1,
@@ -390,6 +406,19 @@ export default function VisitPlanningPage() {
     setActionFeedback(null);
     try {
       const location = await getCurrentLocation();
+
+      if (outlet.latitude != null && outlet.longitude != null) {
+        const dist = haversineDistance(location.latitude, location.longitude, outlet.latitude, outlet.longitude);
+        if (dist > CHECK_IN_RADIUS_METERS) {
+          setActionFeedback({
+            key: rowKey,
+            type: 'error',
+            text: `You are ${formatDistance(dist)} from the outlet. Move within ${CHECK_IN_RADIUS_METERS} m to check in.`,
+          });
+          return;
+        }
+      }
+
       setActionState({ key: rowKey, phase: 'Uploading outlet photo...' });
       const uploadedPhoto = await visitService.uploadCheckInPhoto(photo);
       if (!uploadedPhoto?.fileId) {
@@ -397,7 +426,7 @@ export default function VisitPlanningPage() {
       }
 
       setActionState({ key: rowKey, phase: 'Checking in...' });
-      await visitService.checkIn({
+      const checkInRes = await visitService.checkIn({
         visitId: outlet.visitId,
         outletCode: outlet.outletCode,
         beatId: outlet.beatId,
@@ -410,16 +439,23 @@ export default function VisitPlanningPage() {
         return nextFiles;
       });
       await loadVisits();
+      const distM = checkInRes?.checkIn?.distanceFromOutletMeters;
+      const distText = distM != null ? formatDistance(distM) : null;
       setActionFeedback({
         key: rowKey,
         type: 'success',
-        text: 'Checked in successfully. The backend verified your location against the outlet.',
+        text: distText ? `Checked in — ${distText} from outlet.` : 'Checked in successfully.',
       });
     } catch (requestError) {
+      let errMsg = requestError.message || 'Unable to check in.';
+      errMsg = errMsg.replace(/(\d+(?:\.\d+)?)\s*m\b/g, (_, num) => {
+        const meters = parseFloat(num);
+        return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+      });
       setActionFeedback({
         key: rowKey,
         type: 'error',
-        text: requestError.message || 'Unable to check in.',
+        text: errMsg,
       });
     } finally {
       setActionState(null);
