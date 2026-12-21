@@ -19,6 +19,7 @@ import { getBeatOutletDetails, outletService } from '../../services/outletServic
 import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { visitService } from '../../services/visitService';
+import { supplyChainService } from '../../services/supplyChainService';
 import { useGsapReveal } from '../../hooks/useGsapReveal';
 import PageHeader from '../../components/ui/PageHeader';
 
@@ -103,6 +104,7 @@ export default function OrdersPage() {
   const canViewOrders = orderViewerRoles.includes(currentUser?.role);
   const teamOnlyViewer = teamOnlyViewerRoles.includes(currentUser?.role);
   const [products, setProducts] = useState([]);
+  const [distributors, setDistributors] = useState([]);
   const [outlets, setOutlets] = useState([]);
   const [activeVisits, setActiveVisits] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -161,6 +163,12 @@ export default function OrdersPage() {
   );
   const selectedVisit = activeVisits.find((visit) => visit.visitId === selectedVisitId);
   const selectedOutlet = outlets.find((outlet) => outlet.id === selectedOutletId);
+  const matchedDistributor = useMemo(() => {
+    if (!selectedOutlet) return null;
+    const code = selectedOutlet.outletCode;
+    if (!code) return null;
+    return distributors.find((d) => d.associatedOutlets?.includes(code)) || null;
+  }, [selectedOutlet, distributors]);
   const currentTeamMember = teamPath.length > 0 ? teamPath[teamPath.length - 1] : null;
   const currentTab = teamOnlyViewer ? 'team' : activeTab;
   const availableProducts = useMemo(() => {
@@ -206,10 +214,11 @@ export default function OrdersPage() {
     }
 
     const today = getTodayInIndia();
-    const [productResult, beatResult, visitResult] = await Promise.allSettled([
+    const [productResult, beatResult, visitResult, distributorResult] = await Promise.allSettled([
       productService.getAllProducts(),
       beatService.getMyBeats(),
       visitService.getVisitsForDate(today),
+      supplyChainService.getDistributors(),
     ]);
 
     const resourceErrors = [];
@@ -292,6 +301,12 @@ export default function OrdersPage() {
           ? `Could not load active visits to link to an order: ${visitResult.reason.message || 'request failed'}. You can still create an order without linking a visit.`
           : 'Could not load active visits to link to an order. You can still create an order without linking a visit.',
       );
+    }
+
+    if (distributorResult.status === 'fulfilled' && Array.isArray(distributorResult.value)) {
+      setDistributors(distributorResult.value);
+    } else {
+      setDistributors([]);
     }
 
     setError(resourceErrors.join('. '));
@@ -779,6 +794,11 @@ export default function OrdersPage() {
                   </option>
                 ))}
               </select>
+              {matchedDistributor && (
+                <p className="mt-1.5 text-xs font-semibold text-teal-700">
+                  Distributor: {matchedDistributor.distributorName}
+                </p>
+              )}
             </label>
 
             <section>
