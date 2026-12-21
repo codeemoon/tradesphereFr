@@ -47,4 +47,11 @@ export const orderService = {
       body: JSON.stringify(order),
     });
   },
+
+  updateOrderStatus: async (orderId, { status, remarks, cancellationReason }) => {
+    return await fetchApi(`/orders/${orderId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, remarks, cancellationReason }),
+    });
+  },
 };

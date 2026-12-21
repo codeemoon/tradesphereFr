@@ -36,13 +36,10 @@ const orderStatuses = [
   'DRAFT',
   'PLACED',
   'SUBMITTED',
-  'PENDING_APPROVAL',
-  'APPROVED',
   'PARTIALLY_FULFILLED',
   'DELIVERED',
   'CANCELLED',
   'RETURNED',
-  'REJECTED',
 ];
 
 const getTodayInIndia = () => new Intl.DateTimeFormat('en-CA', {
@@ -79,13 +76,15 @@ const ORDER_STATUS_COLORS = {
   DRAFT: 'bg-slate-100 text-slate-600',
   PLACED: 'bg-blue-50 text-blue-700 border border-blue-200',
   SUBMITTED: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
-  PENDING_APPROVAL: 'bg-amber-50 text-amber-700 border border-amber-200',
-  APPROVED: 'bg-teal-50 text-teal-700 border border-teal-200',
   PARTIALLY_FULFILLED: 'bg-cyan-50 text-cyan-700 border border-cyan-200',
   DELIVERED: 'bg-green-50 text-green-700 border border-green-200',
   CANCELLED: 'bg-slate-100 text-slate-500 border border-slate-200',
   RETURNED: 'bg-orange-50 text-orange-700 border border-orange-200',
-  REJECTED: 'bg-rose-50 text-rose-600 border border-rose-200',
+};
+
+const ALLOWED_TRANSITIONS = {
+  DRAFT: ['SUBMITTED', 'CANCELLED'],
+  SUBMITTED: ['PLACED', 'PARTIALLY_FULFILLED', 'DELIVERED', 'CANCELLED'],
 };
 
 const isMongoObjectId = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value.trim());
@@ -148,6 +147,9 @@ export default function OrdersPage() {
   const [pricePreview, setPricePreview] = useState(null);
   const [previewSignature, setPreviewSignature] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [statusUpdating, setStatusUpdating] = useState(null);
+  const [cancelModal, setCancelModal] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
   const [outletCodesById, setOutletCodesById] = useState({});
   const outletCodeCacheRef = useRef({});
 
@@ -639,6 +641,51 @@ export default function OrdersPage() {
     }
   };
 
+  const isOrderCreator = (order) =>
+    order.createdBy === currentUser?.id || order.createdBy === currentUser?.username;
+
+  const handleStatusChange = async (orderId, newStatus) => {
+    if (newStatus === 'CANCELLED') {
+      setCancelModal({ orderId });
+      setCancelReason('');
+      return;
+    }
+    setStatusUpdating(orderId);
+    setError('');
+    try {
+      await orderService.updateOrderStatus(orderId, { status: newStatus });
+      setNotice('Order status updated.');
+      await loadOrders();
+    } catch (err) {
+      setError(err.message || 'Unable to update order status.');
+    } finally {
+      setStatusUpdating(null);
+    }
+  };
+
+  const handleCancelConfirm = async () => {
+    if (!cancelReason.trim()) {
+      setError('Cancellation reason is required.');
+      return;
+    }
+    const { orderId } = cancelModal;
+    setStatusUpdating(orderId);
+    setCancelModal(null);
+    try {
+      await orderService.updateOrderStatus(orderId, {
+        status: 'CANCELLED',
+        cancellationReason: cancelReason.trim(),
+      });
+      setNotice('Order cancelled.');
+      setCancelReason('');
+      await loadOrders();
+    } catch (err) {
+      setError(err.message || 'Unable to cancel order.');
+    } finally {
+      setStatusUpdating(null);
+    }
+  };
+
   if (!canViewOrders) {
     return (
       <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
@@ -1109,6 +1156,22 @@ export default function OrdersPage() {
                         <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${ORDER_STATUS_COLORS[order.status] || 'bg-slate-100 text-slate-600'}`}>
                           {displayStatus(order.status)}
                         </span>
+                        {isOrderCreator(order) && (ALLOWED_TRANSITIONS[order.status] || []).length > 0 && (
+                          <select
+                            value=""
+                            disabled={statusUpdating === order.id}
+                            onChange={(e) => e.target.value && handleStatusChange(order.id, e.target.value)}
+                            className="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600 outline-none focus:border-teal-500 cursor-pointer"
+                          >
+                            <option value="">Change status</option>
+                            {(ALLOWED_TRANSITIONS[order.status] || []).map((s) => (
+                              <option key={s} value={s}>{displayStatus(s)}</option>
+                            ))}
+                          </select>
+                        )}
+                        {statusUpdating === order.id && (
+                          <span className="mt-1 block text-[10px] text-teal-600 font-semibold">Updating...</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1132,6 +1195,35 @@ export default function OrdersPage() {
           )}
         </section>
       </div>
+
+      {cancelModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900">Cancel Order</h3>
+            <p className="mt-1 text-sm text-slate-500">Please provide a reason for cancellation.</p>
+            <textarea
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Cancellation reason..."
+              maxLength={500}
+              rows={3}
+              className={`${fieldClass} mt-3`}
+              autoFocus
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setCancelModal(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50">
+                Back
+              </button>
+              <button type="button" onClick={handleCancelConfirm}
+                disabled={!cancelReason.trim() || statusUpdating}
+                className="rounded-xl bg-rose-500 px-4 py-2 text-sm font-bold text-white hover:bg-rose-600 disabled:opacity-50">
+                Cancel Order
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
