@@ -203,6 +203,17 @@ export default function BeatManagementPage() {
     () => outlets.some((outlet) => Boolean(getOutletState(outlet))),
     [outlets, getOutletState],
   );
+  const outletToBeatMap = useMemo(() => {
+    const map = {};
+    beats.forEach((beat) => {
+      if (editingBeatId && beat.beatId === editingBeatId) return;
+      (beat.outletIds || []).forEach((oid) => {
+        map[oid] = beat.beatId;
+      });
+    });
+    return map;
+  }, [beats, editingBeatId]);
+
   const filteredOutlets = useMemo(() => {
     const query = outletSearch.trim().toLowerCase();
     const stateQuery = form.state.trim().toLowerCase();
@@ -529,17 +540,23 @@ export default function BeatManagementPage() {
                     <div className="grid max-h-52 gap-2 overflow-y-auto scrollbar-thin rounded-xl border border-slate-200 p-2 sm:p-3 sm:grid-cols-2 lg:grid-cols-3">
                       {filteredOutlets.map((outlet) => {
                         const outletState = getOutletState(outlet);
+                        const assignedBeat = outletToBeatMap[outlet.id] || outletToBeatMap[outlet.outletCode];
+                        const isDisabled = Boolean(assignedBeat);
                         return (
-                          <label key={outlet.id} className="flex items-start gap-2 rounded-lg p-2 text-xs hover:bg-slate-50">
+                          <label key={outlet.id} className={`flex items-start gap-2 rounded-lg p-2 text-xs ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-50'}`}>
                             <input type="checkbox"
-                              checked={form.outletIds.includes(outlet.id) || form.outletIds.includes(outlet.outletCode)}
-                              onChange={() => toggleOutlet(outlet)} />
+                              checked={isDisabled || form.outletIds.includes(outlet.id) || form.outletIds.includes(outlet.outletCode)}
+                              disabled={isDisabled}
+                              onChange={() => !isDisabled && toggleOutlet(outlet)} />
                             <span className="min-w-0">
                               <span className="block truncate font-semibold text-slate-800">{outlet.name || 'Unnamed outlet'}</span>
                               {(outlet.outletCode || outlet.city || outletState) && (
                                 <span className="block text-slate-500">
                                   {[outlet.outletCode ? `Code: ${outlet.outletCode}` : null, outlet.city, outletState].filter(Boolean).join(' · ')}
                                 </span>
+                              )}
+                              {isDisabled && (
+                                <span className="block text-amber-600 font-medium">Already in: {assignedBeat}</span>
                               )}
                             </span>
                           </label>
