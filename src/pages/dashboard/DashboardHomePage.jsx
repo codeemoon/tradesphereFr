@@ -154,7 +154,7 @@ export default function DashboardHomePage() {
           <KpiCard title="Productive" value={formatNum(stats?.productiveCalls)} subtitle={`${stats?.productivityPercent ?? 0}%`} icon={TrendingUp} color={TEAL} />
           <KpiCard title="Orders" value={formatNum(stats?.totalOrders)} icon={ShoppingCart} color="#6366F1" />
           <KpiCard title="Order Value" value={formatCurrency(stats?.totalOrderValue)} icon={Package} color={ORANGE} />
-          <KpiCard title="Outlets Covered" value={formatNum(stats?.outletsPunched)} subtitle={`${stats?.outletPunchedPercent ?? 0}% of ${formatNum(stats?.totalOutlets)}`} icon={MapPin} color="#8B5CF6" />
+          <KpiCard title="Outlets Covered" value={formatNum(stats?.outletsPunched)} icon={MapPin} color="#8B5CF6" />
         </div>
 
         {/* Row 1: TC & PC by State (Line) + Order Qty by State (Bar) */}
