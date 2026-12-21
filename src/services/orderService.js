@@ -48,6 +48,10 @@ export const orderService = {
     });
   },
 
+  getOrderById: async (orderId) => {
+    return await fetchApi(`/orders/${orderId}`);
+  },
+
   updateOrderStatus: async (orderId, { status, remarks, cancellationReason }) => {
     return await fetchApi(`/orders/${orderId}/status`, {
       method: 'PATCH',

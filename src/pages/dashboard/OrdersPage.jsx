@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ClipboardList,
   Download,
+  Eye,
   LoaderCircle,
   Minus,
   Plus,
@@ -12,6 +13,7 @@ import {
   ShoppingCart,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { beatService } from '../../services/beatService';
@@ -20,7 +22,6 @@ import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { visitService } from '../../services/visitService';
 import { supplyChainService } from '../../services/supplyChainService';
-import { useGsapReveal } from '../../hooks/useGsapReveal';
 import PageHeader from '../../components/ui/PageHeader';
 
 const orderTakerRoles = ['SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'];
@@ -86,6 +87,7 @@ const ORDER_STATUS_COLORS = {
 const ALLOWED_TRANSITIONS = {
   DRAFT: ['SUBMITTED', 'CANCELLED'],
   SUBMITTED: ['PLACED', 'PARTIALLY_FULFILLED', 'DELIVERED', 'CANCELLED'],
+  PARTIALLY_FULFILLED: ['DELIVERED'],
 };
 
 const isMongoObjectId = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value.trim());
@@ -154,6 +156,8 @@ export default function OrdersPage() {
   const [cancelReason, setCancelReason] = useState('');
   const [outletCodesById, setOutletCodesById] = useState({});
   const outletCodeCacheRef = useRef({});
+  const [viewOrder, setViewOrder] = useState(null);
+  const [viewOrderLoading, setViewOrderLoading] = useState(false);
 
   const basketItems = useMemo(
     () => Object.entries(quantities)
@@ -187,7 +191,6 @@ export default function OrdersPage() {
     [basketItems, selectedOutletId],
   );
   const previewIsCurrent = Boolean(pricePreview && previewSignature === orderSignature);
-  const statsRef = useGsapReveal(orderTotals);
   const loadedOutletCodeMap = useMemo(() => {
     const map = {};
     outlets.forEach((outlet) => {
@@ -701,6 +704,19 @@ export default function OrdersPage() {
     }
   };
 
+  const openViewOrder = async (orderId) => {
+    setViewOrderLoading(true);
+    setViewOrder(null);
+    try {
+      const data = await orderService.getOrderById(orderId);
+      setViewOrder(data);
+    } catch (err) {
+      setError(err.message || 'Unable to load order details.');
+    } finally {
+      setViewOrderLoading(false);
+    }
+  };
+
   if (!canViewOrders) {
     return (
       <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 scrollbar-thin">
@@ -1002,7 +1018,7 @@ export default function OrdersPage() {
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {teamMembers.map((member) => (
                   <button type="button" key={member.id} onClick={() => openTeamMember(member)}
-                    className="gsap-card group rounded-xl border border-slate-200 p-3 text-left transition-all hover:border-teal-300 hover:shadow-sm">
+                    className="group rounded-xl border border-slate-200 p-3 text-left transition-all hover:border-teal-300 hover:shadow-sm">
                     <div className="flex items-center justify-between gap-2 mb-2.5">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold text-slate-800">{member.fullName || member.userName}</p>
@@ -1099,13 +1115,13 @@ export default function OrdersPage() {
           </div>
         </div>
 
-        <div ref={statsRef} className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
           {[
             { label: 'Total Orders', value: orderTotals.totalOrders ?? 0, accent: 'from-[#0D9488] to-[#0F766E]' },
             { label: 'Order Value', value: formatCurrency(orderTotals.orderValue), accent: 'from-indigo-500 to-indigo-600' },
             { label: 'Pending', value: formatCurrency(orderTotals.pendingAmount), accent: 'from-amber-500 to-amber-600' },
           ].map((card) => (
-            <div key={card.label} className="gsap-card relative overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm">
+            <div key={card.label} className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm">
               <div className={`absolute top-0 left-0 h-1 w-full bg-gradient-to-r ${card.accent}`} />
               <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">{card.label}</p>
               <p className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-extrabold text-slate-900">{card.value}</p>
@@ -1148,6 +1164,7 @@ export default function OrdersPage() {
                     <th className="px-4 py-3">Date</th>
                     <th className="px-4 py-3">Amount</th>
                     <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1192,6 +1209,12 @@ export default function OrdersPage() {
                         {statusUpdating === order.id && (
                           <span className="mt-1 block text-[10px] text-teal-600 font-semibold">Updating...</span>
                         )}
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <button type="button" onClick={() => openViewOrder(order.id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800">
+                          <Eye className="h-3.5 w-3.5" /> View
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -1241,6 +1264,179 @@ export default function OrdersPage() {
                 Cancel Order
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {(viewOrder || viewOrderLoading) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !viewOrderLoading && setViewOrder(null)}>
+          <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+            {viewOrderLoading ? (
+              <div className="p-10 text-center">
+                <LoaderCircle className="mx-auto mb-2 h-6 w-6 animate-spin text-teal-600" />
+                <p className="text-sm font-semibold text-slate-500">Loading order details...</p>
+              </div>
+            ) : viewOrder && (
+              <>
+                <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4 rounded-t-2xl">
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900">Order #{viewOrder.orderNumber || '—'}</h3>
+                    <span className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${ORDER_STATUS_COLORS[viewOrder.status] || 'bg-slate-100 text-slate-600'}`}>
+                      {displayStatus(viewOrder.status)}
+                    </span>
+                  </div>
+                  <button type="button" onClick={() => setViewOrder(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="p-5 space-y-5">
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    {[
+                      { label: 'Order Date', value: formatDate(viewOrder.orderDate) },
+                      { label: 'Outlet', value: viewOrder.outletName || viewOrder.outletCode || '—' },
+                      { label: 'Distributor', value: viewOrder.distributorName || '—' },
+                      { label: 'Beat', value: viewOrder.beatId || '—' },
+                      { label: 'Created At', value: formatDate(viewOrder.createdAt) },
+                      { label: 'Updated At', value: formatDate(viewOrder.updatedAt) },
+                    ].map((item) => (
+                      <div key={item.label}>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{item.label}</p>
+                        <p className="mt-0.5 text-sm font-semibold text-slate-800">{item.value}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {Array.isArray(viewOrder.items) && viewOrder.items.length > 0 && (
+                    <div>
+                      <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Items ({viewOrder.items.length})</h4>
+                      <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                            <tr>
+                              <th className="px-3 py-2">Product</th>
+                              <th className="px-3 py-2">SKU</th>
+                              <th className="px-3 py-2 text-right">Qty</th>
+                              <th className="px-3 py-2 text-right">MRP</th>
+                              <th className="px-3 py-2 text-right">Price</th>
+                              <th className="px-3 py-2 text-right">Discount</th>
+                              <th className="px-3 py-2 text-right">Tax</th>
+                              <th className="px-3 py-2 text-right">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {viewOrder.items.map((item, idx) => (
+                              <tr key={idx} className="hover:bg-slate-50/50">
+                                <td className="px-3 py-2 font-semibold text-slate-800">{item.productName || '—'}</td>
+                                <td className="px-3 py-2 text-slate-500">{item.skuCode || '—'}</td>
+                                <td className="px-3 py-2 text-right font-semibold">{item.quantity} {item.unit || ''}</td>
+                                <td className="px-3 py-2 text-right text-slate-500">{formatCurrency(item.mrp)}</td>
+                                <td className="px-3 py-2 text-right">{formatCurrency(item.sellingPrice)}</td>
+                                <td className="px-3 py-2 text-right text-rose-600">{formatCurrency(item.discount)}</td>
+                                <td className="px-3 py-2 text-right text-slate-500">{formatCurrency(item.taxAmount)}</td>
+                                <td className="px-3 py-2 text-right font-bold text-slate-900">{formatCurrency(item.totalAmount)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 rounded-xl bg-slate-50 p-4">
+                    {[
+                      { label: 'Subtotal', value: formatCurrency(viewOrder.subtotal) },
+                      { label: 'Discount', value: formatCurrency(viewOrder.totalDiscount), color: 'text-rose-600' },
+                      { label: 'Tax', value: formatCurrency(viewOrder.totalTax) },
+                      { label: 'Grand Total', value: formatCurrency(viewOrder.grandTotal), color: 'text-teal-700', bold: true },
+                    ].map((item) => (
+                      <div key={item.label} className="text-center">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{item.label}</p>
+                        <p className={`mt-0.5 text-sm ${item.bold ? 'font-extrabold' : 'font-semibold'} ${item.color || 'text-slate-800'}`}>{item.value}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {viewOrder.payment && (
+                    <div>
+                      <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Payment</h4>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        {[
+                          { label: 'Mode', value: viewOrder.payment.paymentMode || '—' },
+                          { label: 'Status', value: viewOrder.payment.paymentStatus || '—' },
+                          { label: 'Paid', value: formatCurrency(viewOrder.payment.amountPaid || viewOrder.payment.paidAmount) },
+                          { label: 'Reference', value: viewOrder.payment.paymentReference || '—' },
+                        ].map((item) => (
+                          <div key={item.label}>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{item.label}</p>
+                            <p className="mt-0.5 text-sm font-semibold text-slate-800">{item.value}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {viewOrder.delivery && (
+                    <div>
+                      <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Delivery</h4>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {[
+                          { label: 'Status', value: displayStatus(viewOrder.status) },
+                          { label: 'Expected', value: formatDate(viewOrder.delivery.expectedDeliveryDate) },
+                          { label: 'Address', value: viewOrder.delivery.deliveryAddress || '—' },
+                        ].map((item) => (
+                          <div key={item.label}>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{item.label}</p>
+                            <p className="mt-0.5 text-sm font-semibold text-slate-800">{item.value}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {viewOrder.remarks && (
+                    <div>
+                      <h4 className="mb-1 text-xs font-bold uppercase tracking-wider text-slate-500">Remarks</h4>
+                      <p className="text-sm text-slate-700">{viewOrder.remarks}</p>
+                    </div>
+                  )}
+
+                  {viewOrder.cancellationReason && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
+                      <h4 className="mb-1 text-xs font-bold uppercase tracking-wider text-rose-500">Cancellation Reason</h4>
+                      <p className="text-sm text-rose-700">{viewOrder.cancellationReason}</p>
+                      {viewOrder.cancelledAt && <p className="mt-1 text-xs text-rose-400">Cancelled on: {formatDate(viewOrder.cancelledAt)}</p>}
+                    </div>
+                  )}
+
+                  {Array.isArray(viewOrder.statusHistory) && viewOrder.statusHistory.length > 0 && (
+                    <div>
+                      <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Status History</h4>
+                      <div className="space-y-2">
+                        {viewOrder.statusHistory.map((entry, idx) => (
+                          <div key={idx} className="flex items-start gap-3 rounded-lg border border-slate-100 p-2.5">
+                            <span className={`mt-0.5 inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${ORDER_STATUS_COLORS[entry.status] || 'bg-slate-100 text-slate-600'}`}>
+                              {displayStatus(entry.status)}
+                            </span>
+                            <div className="min-w-0 text-xs">
+                              <p className="text-slate-600">{formatDate(entry.changedAt || entry.timestamp)}</p>
+                              {entry.remarks && <p className="mt-0.5 text-slate-500">{entry.remarks}</p>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {viewOrder.pendingAmount > 0 && (
+                    <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-center">
+                      <p className="text-xs font-bold uppercase tracking-wider text-amber-500">Pending Amount</p>
+                      <p className="mt-0.5 text-lg font-extrabold text-amber-700">{formatCurrency(viewOrder.pendingAmount)}</p>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
