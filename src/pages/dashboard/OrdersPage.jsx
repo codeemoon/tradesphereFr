@@ -1415,11 +1415,22 @@ export default function OrdersPage() {
                       <div className="space-y-2">
                         {viewOrder.statusHistory.map((entry, idx) => (
                           <div key={idx} className="flex items-start gap-3 rounded-lg border border-slate-100 p-2.5">
-                            <span className={`mt-0.5 inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${ORDER_STATUS_COLORS[entry.status] || 'bg-slate-100 text-slate-600'}`}>
-                              {displayStatus(entry.status)}
-                            </span>
+                            <div className="flex shrink-0 items-center gap-1.5 mt-0.5">
+                              {entry.fromStatus && (
+                                <>
+                                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${ORDER_STATUS_COLORS[entry.fromStatus] || 'bg-slate-100 text-slate-600'}`}>
+                                    {displayStatus(entry.fromStatus)}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400">→</span>
+                                </>
+                              )}
+                              <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${ORDER_STATUS_COLORS[entry.toStatus] || 'bg-slate-100 text-slate-600'}`}>
+                                {displayStatus(entry.toStatus)}
+                              </span>
+                            </div>
                             <div className="min-w-0 text-xs">
-                              <p className="text-slate-600">{formatDate(entry.changedAt || entry.timestamp)}</p>
+                              <p className="text-slate-600">{formatDate(entry.updatedAt)}</p>
+                              {entry.updatedBy && <p className="text-slate-400">by {entry.updatedBy}</p>}
                               {entry.remarks && <p className="mt-0.5 text-slate-500">{entry.remarks}</p>}
                             </div>
                           </div>
