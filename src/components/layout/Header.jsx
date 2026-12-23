@@ -1,6 +1,6 @@
 import { useAuth } from '../../context/AuthContext';
 import { useLocation } from 'react-router-dom';
-import { Bell, Settings, ChevronLeft, ChevronRight, Menu } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu } from 'lucide-react';
 import { getTabNameFromPath } from '../../routeConfig';
 
 export default function Header({ activePage, sidebarOpen, onToggleSidebar, onOpenProfile, isMobile }) {
@@ -35,27 +35,6 @@ export default function Header({ activePage, sidebarOpen, onToggleSidebar, onOpe
       </div>
 
       <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-        <button
-          type="button"
-          onClick={() => alert('No new notifications')}
-          className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors relative cursor-pointer"
-          title="Notifications"
-        >
-          <Bell className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-          <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-2 h-2 bg-[#0D9488] rounded-full border-2 border-white"></span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => alert('Settings')}
-          className="hidden sm:flex p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-          title="Settings"
-        >
-          <Settings className="w-5 h-5 shrink-0" />
-        </button>
-
-        <div className="hidden sm:block h-6 w-px bg-slate-200 mx-1"></div>
-
         <button type="button" onClick={onOpenProfile}
           aria-label={`Open ${displayName}'s profile`}
           className="flex items-center gap-2 sm:gap-3 rounded-xl pl-1 text-left outline-none transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#0D9488]">

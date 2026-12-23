@@ -115,6 +115,8 @@ export default function OrdersPage() {
   const currentUser = authUser?.user || authUser;
   const canCreateOrders = orderTakerRoles.includes(currentUser?.role);
   const canViewOrders = orderViewerRoles.includes(currentUser?.role);
+  // Admin always sees every order, so the team picker is not shown or loaded.
+  const isAdmin = currentUser?.role === 'ADMIN';
   const teamOnlyViewer = teamOnlyViewerRoles.includes(currentUser?.role);
   const [products, setProducts] = useState([]);
   const [distributors, setDistributors] = useState([]);
@@ -378,7 +380,7 @@ export default function OrdersPage() {
   ]);
 
   const loadTeamMembers = useCallback(async () => {
-    if (!canViewOrders) return;
+    if (!canViewOrders || isAdmin) return;
     setTeamLoading(true);
     try {
       const result = await orderService.getTeamMembers({
@@ -416,6 +418,7 @@ export default function OrdersPage() {
     appliedStatusFilter,
     canViewOrders,
     currentTeamMember,
+    isAdmin,
     teamOnlyViewer,
     teamPage,
   ]);
@@ -1044,26 +1047,28 @@ export default function OrdersPage() {
           </form>
         )}
 
-        <div className="mb-5 flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
-          {!teamOnlyViewer && (
-            <button type="button" onClick={() => { setActiveTab('my'); setTeamPath([]); setPage(0); }}
-              className={`rounded-lg px-4 py-2 text-sm font-bold transition-all ${
-                currentTab === 'my' ? 'bg-white text-[#0D9488] shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}>
-              My Orders
-            </button>
-          )}
-          {(hasTeam || teamOnlyViewer) && (
-            <button type="button" onClick={() => { setActiveTab('team'); setTeamPath([]); setPage(0); setTeamPage(0); }}
-              className={`rounded-lg px-4 py-2 text-sm font-bold transition-all ${
-                currentTab === 'team' ? 'bg-white text-[#0D9488] shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}>
-              Team Orders
-            </button>
-          )}
-        </div>
+        {!isAdmin && (
+          <div className="mb-5 flex gap-1 rounded-xl bg-slate-100 p-1 w-fit">
+            {!teamOnlyViewer && (
+              <button type="button" onClick={() => { setActiveTab('my'); setTeamPath([]); setPage(0); }}
+                className={`rounded-lg px-4 py-2 text-sm font-bold transition-all ${
+                  currentTab === 'my' ? 'bg-white text-[#0D9488] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                }`}>
+                My Orders
+              </button>
+            )}
+            {(hasTeam || teamOnlyViewer) && (
+              <button type="button" onClick={() => { setActiveTab('team'); setTeamPath([]); setPage(0); setTeamPage(0); }}
+                className={`rounded-lg px-4 py-2 text-sm font-bold transition-all ${
+                  currentTab === 'team' ? 'bg-white text-[#0D9488] shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                }`}>
+                Team Orders
+              </button>
+            )}
+          </div>
+        )}
 
-        {currentTab === 'team' && (
+        {!isAdmin && currentTab === 'team' && (
           <section className="mb-4 rounded-xl sm:rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
             <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <nav aria-label="Team breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1 text-sm">
@@ -1160,7 +1165,7 @@ export default function OrdersPage() {
               <input type="search" value={orderNumberFilter} onChange={(event) => setOrderNumberFilter(event.target.value)}
                 placeholder="Search..." className={`${fieldClass} mt-1 !py-2`} />
             </label>
-            {currentTab === 'team' && teamMembers.length > 0 && (
+            {!isAdmin && currentTab === 'team' && teamMembers.length > 0 && (
               <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider min-w-[160px]">
                 Member
                 <select value="" onChange={(event) => {
@@ -1512,16 +1517,19 @@ export default function OrdersPage() {
                   {viewOrder.payment && (
                     <div>
                       <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Payment</h4>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-100 p-2.5">
+                        <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${PAYMENT_STATUS_COLORS[viewOrder.payment.paymentStatus] || 'bg-slate-100 text-slate-600'}`}>
+                          {displayStatus(viewOrder.payment.paymentStatus)}
+                        </span>
                         {[
-                          { label: 'Mode', value: viewOrder.payment.paymentMode || '—' },
-                          { label: 'Status', value: viewOrder.payment.paymentStatus || '—' },
-                          { label: 'Paid', value: formatCurrency(viewOrder.payment.amountPaid || viewOrder.payment.paidAmount) },
-                          { label: 'Reference', value: viewOrder.payment.paymentReference || '—' },
+                          { label: 'Paid', value: formatCurrency(viewOrder.payment.paidAmount) },
+                          { label: 'Mode', value: viewOrder.payment.paymentMode ? displayStatus(viewOrder.payment.paymentMode) : '—' },
+                          { label: 'Reference', value: viewOrder.payment.transactionReference || '—' },
+                          { label: 'Fully paid on', value: formatDate(viewOrder.payment.finalPaymentDate) },
                         ].map((item) => (
-                          <div key={item.label}>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{item.label}</p>
-                            <p className="mt-0.5 text-sm font-semibold text-slate-800">{item.value}</p>
+                          <div key={item.label} className="min-w-0 text-xs">
+                            <p className="text-slate-400">{item.label}</p>
+                            <p className="break-words font-semibold text-slate-800">{item.value}</p>
                           </div>
                         ))}
                       </div>
@@ -1566,24 +1574,14 @@ export default function OrdersPage() {
                       <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Status History</h4>
                       <div className="space-y-2">
                         {viewOrder.statusHistory.map((entry, idx) => (
-                          <div key={idx} className="flex items-start gap-3 rounded-lg border border-slate-100 p-2.5">
-                            <div className="flex shrink-0 items-center gap-1.5 mt-0.5">
-                              {entry.fromStatus && (
-                                <>
-                                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${ORDER_STATUS_COLORS[entry.fromStatus] || 'bg-slate-100 text-slate-600'}`}>
-                                    {displayStatus(entry.fromStatus)}
-                                  </span>
-                                  <span className="text-[10px] text-slate-400">→</span>
-                                </>
-                              )}
-                              <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${ORDER_STATUS_COLORS[entry.toStatus] || 'bg-slate-100 text-slate-600'}`}>
-                                {displayStatus(entry.toStatus)}
-                              </span>
-                            </div>
-                            <div className="min-w-0 text-xs">
+                          <div key={idx} className="flex items-start justify-between gap-3 rounded-lg border border-slate-100 p-2.5">
+                            <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${ORDER_STATUS_COLORS[entry.toStatus] || 'bg-slate-100 text-slate-600'}`}>
+                              {displayStatus(entry.toStatus)}
+                            </span>
+                            <div className="min-w-0 text-right text-xs">
                               <p className="text-slate-600">{formatDate(entry.updatedAt)}</p>
                               {entry.updatedBy && <p className="text-slate-400">by {entry.updatedBy}</p>}
-                              {entry.remarks && <p className="mt-0.5 text-slate-500">{entry.remarks}</p>}
+                              {entry.remarks && <p className="mt-0.5 break-words text-slate-500">{entry.remarks}</p>}
                             </div>
                           </div>
                         ))}

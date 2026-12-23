@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserPlus, HelpCircle, LogOut, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users, LayoutDashboard } from 'lucide-react';
+import { Filter, UserPlus, LogOut, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users, LayoutDashboard } from 'lucide-react';
 import gsap from 'gsap';
 
 const navItems = [
@@ -203,14 +203,6 @@ export default function Sidebar({ sidebarOpen, onToggleSidebar, onCloseSidebar, 
       </div>
 
       <div className="shrink-0 space-y-0.5 border-t border-slate-800/80 px-3 py-3">
-        <button
-          onClick={() => alert('TradeSphere Help Center & Support Documentation')}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer"
-        >
-          <HelpCircle className="w-4 h-4 shrink-0 text-slate-400" />
-          <span>Help Center</span>
-        </button>
-
         <button
           onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 transition-colors cursor-pointer"
