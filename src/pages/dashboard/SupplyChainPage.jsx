@@ -48,6 +48,7 @@ const entityConfigs = {
 const codePattern = /^[A-Za-z0-9][A-Za-z0-9_-]{1,29}$/;
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20';
 const emptyForm = { code: '', name: '', address: '', territoryId: '', state: '', city: '', links: [] };
+const normalizeText = (value) => (value || '').trim().toLowerCase();
 
 export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
   const config = entityConfigs[entity] || entityConfigs.WAREHOUSE;
@@ -113,8 +114,11 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
               }
             : {
                 value: entry.outletCode,
+                territoryId: entry.territoryId,
+                state: entry.state,
+                city: entry.city,
                 title: entry.name || entry.outletCode,
-                subtitle: [entry.outletCode, entry.city, entry.status].filter(Boolean).join(' · '),
+                subtitle: [entry.outletCode, entry.city, entry.state, entry.status].filter(Boolean).join(' · '),
               }
         ))
         .filter((entry) => Boolean(entry.value));
@@ -162,6 +166,16 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
     return stateObj?.cities || [];
   }, [selectedTerritory, form.state]);
 
+  // Only the Add Distributor form narrows outlets by territory, state and city
+  const filterTerritoryId = !isWarehouse && formOpen && !editingItem ? form.territoryId : '';
+
+  const matchesLocation = useCallback((outlet) => {
+    if (!filterTerritoryId) return true;
+    if (outlet.territoryId !== filterTerritoryId) return false;
+    if (form.state && normalizeText(outlet.state) !== normalizeText(form.state)) return false;
+    return !form.city || normalizeText(outlet.city) === normalizeText(form.city);
+  }, [filterTerritoryId, form.state, form.city]);
+
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return items;
@@ -186,13 +200,14 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
     );
     const combined = [
       ...extraCodes.map((code) => ({ value: code, title: code, subtitle: 'Saved reference' })),
-      ...linkOptions,
+      // Outlets already ticked stay visible even when they are outside the chosen location
+      ...linkOptions.filter((opt) => matchesLocation(opt) || form.links.includes(opt.value)),
     ];
     if (!query) return combined;
     return combined.filter((opt) => (
       [opt.title, opt.value, opt.subtitle].some((value) => value?.toLowerCase().includes(query))
     ));
-  }, [linkOptions, linkSearch, form.links]);
+  }, [linkOptions, linkSearch, form.links, matchesLocation]);
 
   const openCreateModal = () => {
     if (!isAdmin) return;
@@ -604,9 +619,16 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
                   placeholder={`Search ${isWarehouse ? 'distributors' : 'outlets'}`}
                   className={`${inputClass} mb-2`}
                 />
+                {!isWarehouse && !editingItem && (
+                  <p className="mb-2 text-xs text-slate-500">
+                    {filterTerritoryId
+                      ? `Showing outlets in: ${[selectedTerritory?.territoryName || filterTerritoryId, form.state, form.city].filter(Boolean).join(' › ')}`
+                      : 'Select territory, state and city above to filter outlets.'}
+                  </p>
+                )}
                 {filteredLinkOptions.length === 0 ? (
                   <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-                    No {isWarehouse ? 'distributors' : 'outlets'}.
+                    {`No ${isWarehouse ? 'distributors' : 'outlets'}${filterTerritoryId ? ' found for this selection' : ''}.`}
                   </p>
                 ) : (
                   <div className="grid max-h-48 gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
@@ -709,7 +731,7 @@ export default function SupplyChainPage({ entity = 'WAREHOUSE' }) {
                 )}
               </div>
 
-              {(viewingItem.createdBy || viewingItem.updatedBy) && (
+              {isWarehouse && (viewingItem.createdBy || viewingItem.updatedBy) && (
                 <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-xs">
                   <div>
                     <p className="font-bold uppercase text-slate-400">Created By</p>
