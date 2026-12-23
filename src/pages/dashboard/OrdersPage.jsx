@@ -90,6 +90,17 @@ const ALLOWED_TRANSITIONS = {
   PARTIALLY_FULFILLED: ['DELIVERED'],
 };
 
+const PAYMENT_STATUS_COLORS = {
+  PENDING: 'bg-amber-50 text-amber-700 border border-amber-200',
+  PARTIAL: 'bg-blue-50 text-blue-700 border border-blue-200',
+  PAID: 'bg-green-50 text-green-700 border border-green-200',
+  REFUNDED: 'bg-slate-100 text-slate-600 border border-slate-200',
+  FAILED: 'bg-rose-50 text-rose-700 border border-rose-200',
+};
+
+// The backend rejects payments on orders in these statuses.
+const PAYMENT_BLOCKED_STATUSES = ['DRAFT', 'CANCELLED', 'RETURNED'];
+
 const isMongoObjectId = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value.trim());
 
 const makeClientOrderId = () => (
@@ -154,6 +165,8 @@ export default function OrdersPage() {
   const [statusUpdating, setStatusUpdating] = useState(null);
   const [cancelModal, setCancelModal] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [paymentModal, setPaymentModal] = useState(null);
+  const [paymentSaving, setPaymentSaving] = useState(false);
   const [outletCodesById, setOutletCodesById] = useState({});
   const outletCodeCacheRef = useRef({});
   const [viewOrder, setViewOrder] = useState(null);
@@ -704,6 +717,67 @@ export default function OrdersPage() {
     }
   };
 
+  const canUpdatePayment = (order) => (
+    isOrderCreator(order)
+    && !PAYMENT_BLOCKED_STATUSES.includes(order.status)
+    && Number(order.pendingAmount) > 0
+  );
+
+  const openPaymentModal = (order, targetStatus) => {
+    setPaymentModal({
+      order,
+      targetStatus,
+      amount: targetStatus === 'PAID' ? String(order.pendingAmount) : '',
+      mode: '',
+      reference: '',
+      error: '',
+    });
+  };
+
+  const updatePaymentModal = (changes) => {
+    setPaymentModal((current) => (current ? { ...current, error: '', ...changes } : current));
+  };
+
+  const handlePaymentSubmit = async (event) => {
+    event.preventDefault();
+    if (!paymentModal || paymentSaving) return;
+    const { order, targetStatus, amount, mode, reference } = paymentModal;
+    const value = Number(amount);
+    const pending = Number(order.pendingAmount);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      updatePaymentModal({ error: 'Enter an amount greater than zero.' });
+      return;
+    }
+    if (targetStatus === 'PARTIAL' && value >= pending) {
+      updatePaymentModal({
+        error: `A partial payment must be less than ${formatCurrency(pending)}. Choose PAID to record the full amount.`,
+      });
+      return;
+    }
+    if (!mode) {
+      updatePaymentModal({ error: 'Select a payment mode.' });
+      return;
+    }
+
+    setPaymentSaving(true);
+    updatePaymentModal({});
+    try {
+      await orderService.recordPayment(order.id, {
+        amount: value,
+        paymentMode: mode,
+        transactionReference: reference.trim() || undefined,
+      });
+      setPaymentModal(null);
+      setNotice(`Payment of ${formatCurrency(value)} recorded for order ${order.orderNumber || ''}.`);
+      await loadOrders();
+    } catch (err) {
+      updatePaymentModal({ error: err.message || 'Unable to record the payment.' });
+    } finally {
+      setPaymentSaving(false);
+    }
+  };
+
   const openViewOrder = async (orderId) => {
     setViewOrderLoading(true);
     setViewOrder(null);
@@ -1153,7 +1227,7 @@ export default function OrdersPage() {
             </div>
           ) : (
             <div className="overflow-x-auto scrollbar-thin">
-              <table className="w-full min-w-[1050px] text-left text-sm">
+              <table className="w-full min-w-[1200px] text-left text-sm">
                 <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Order No</th>
@@ -1164,6 +1238,7 @@ export default function OrdersPage() {
                     <th className="px-4 py-3">Date</th>
                     <th className="px-4 py-3">Amount</th>
                     <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Payment</th>
                     <th className="px-4 py-3 text-center">Actions</th>
                   </tr>
                 </thead>
@@ -1208,6 +1283,26 @@ export default function OrdersPage() {
                         )}
                         {statusUpdating === order.id && (
                           <span className="mt-1 block text-[10px] text-teal-600 font-semibold">Updating...</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${PAYMENT_STATUS_COLORS[order.paymentStatus] || 'bg-slate-100 text-slate-600'}`}>
+                          {displayStatus(order.paymentStatus)}
+                        </span>
+                        {Number(order.pendingAmount) > 0 && (
+                          <p className="mt-1 whitespace-nowrap text-[11px] text-slate-500">Due {formatCurrency(order.pendingAmount)}</p>
+                        )}
+                        {canUpdatePayment(order) && (
+                          <select
+                            value=""
+                            aria-label={`Update payment for order ${order.orderNumber || ''}`}
+                            onChange={(e) => e.target.value && openPaymentModal(order, e.target.value)}
+                            className="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600 outline-none focus:border-teal-500 cursor-pointer"
+                          >
+                            <option value="">Update payment</option>
+                            <option value="PARTIAL">PARTIAL</option>
+                            <option value="PAID">PAID</option>
+                          </select>
                         )}
                       </td>
                       <td className="px-4 py-3 text-center">
@@ -1265,6 +1360,63 @@ export default function OrdersPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {paymentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form onSubmit={handlePaymentSubmit} role="dialog" aria-modal="true" aria-labelledby="payment-modal-title"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <h3 id="payment-modal-title" className="text-lg font-bold text-slate-900">
+              {paymentModal.targetStatus === 'PAID' ? 'Mark as paid' : 'Record partial payment'}
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Order {paymentModal.order.orderNumber || '—'} · Due {formatCurrency(paymentModal.order.pendingAmount)}
+            </p>
+
+            <label className="mt-4 block text-xs font-bold text-slate-700">
+              Amount received (₹) *
+              <input type="number" min="0.01" step="0.01" required
+                value={paymentModal.amount}
+                readOnly={paymentModal.targetStatus === 'PAID'}
+                disabled={paymentSaving}
+                onChange={(e) => updatePaymentModal({ amount: e.target.value })}
+                className={`${fieldClass} mt-1.5 read-only:bg-slate-50`} />
+            </label>
+            <label className="mt-3 block text-xs font-bold text-slate-700">
+              Payment mode *
+              <select required value={paymentModal.mode} disabled={paymentSaving}
+                onChange={(e) => updatePaymentModal({ mode: e.target.value })}
+                className={`${fieldClass} mt-1.5`}>
+                <option value="">Select mode</option>
+                {paymentModes.map((mode) => <option key={mode} value={mode}>{displayStatus(mode)}</option>)}
+              </select>
+            </label>
+            <label className="mt-3 block text-xs font-bold text-slate-700">
+              Transaction reference (optional)
+              <input type="text" maxLength={100} value={paymentModal.reference} disabled={paymentSaving}
+                onChange={(e) => updatePaymentModal({ reference: e.target.value })}
+                className={`${fieldClass} mt-1.5`} />
+            </label>
+
+            {paymentModal.error && (
+              <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
+                {paymentModal.error}
+              </p>
+            )}
+            <p className="mt-3 text-xs text-slate-500">A recorded payment cannot be edited or removed here.</p>
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setPaymentModal(null)} disabled={paymentSaving}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+                Back
+              </button>
+              <button type="submit" disabled={paymentSaving}
+                className="rounded-xl bg-[#0D9488] px-4 py-2 text-sm font-bold text-white hover:bg-teal-700 disabled:opacity-50">
+                {paymentSaving ? 'Saving...' : 'Save payment'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

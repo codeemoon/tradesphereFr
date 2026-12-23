@@ -52,6 +52,14 @@ export const orderService = {
     return await fetchApi(`/orders/${orderId}`);
   },
 
+  // Adds to the amount already paid; the backend derives PENDING / PARTIAL / PAID from it.
+  recordPayment: async (orderId, { amount, paymentMode, transactionReference }) => {
+    return await fetchApi(`/orders/${encodeURIComponent(orderId)}/payments`, {
+      method: 'POST',
+      body: JSON.stringify({ amount, paymentMode, transactionReference }),
+    });
+  },
+
   updateOrderStatus: async (orderId, { status, remarks, cancellationReason }) => {
     return await fetchApi(`/orders/${orderId}/status`, {
       method: 'PATCH',
