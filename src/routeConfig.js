@@ -2,6 +2,7 @@ export const TAB_TO_PATH = {
   'Dashboard': '/dashboard',
   'My Beats': '/my-beats',
   'Plan Visits': '/plan-visits',
+  'Activities': '/activities',
   'Orders': '/orders',
   'Beats': '/beats',
   'Outlets': '/outlets',

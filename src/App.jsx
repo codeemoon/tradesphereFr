@@ -22,6 +22,7 @@ import ProductPricingPage from './pages/dashboard/ProductPricingPage';
 import UsersPage from './pages/dashboard/UsersPage';
 import MyTeamPage from './pages/dashboard/MyTeamPage';
 import DashboardHomePage from './pages/dashboard/DashboardHomePage';
+import ActivitiesPage from './pages/dashboard/ActivitiesPage';
 import { getDefaultPath } from './routeConfig';
 
 function RequireRole({ roles, adminOnly, children }) {
@@ -87,6 +88,11 @@ function AppRoutes() {
         <Route path="/plan-visits" element={
           <RequireRole roles={['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER']}>
             <VisitPlanningPage />
+          </RequireRole>
+        } />
+        <Route path="/activities" element={
+          <RequireRole roles={['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'PROMOTER']}>
+            <ActivitiesPage />
           </RequireRole>
         } />
         <Route path="/orders" element={

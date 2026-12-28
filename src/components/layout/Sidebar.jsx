@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Filter, UserPlus, LogOut, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users, LayoutDashboard } from 'lucide-react';
+import { Filter, UserPlus, LogOut, ChevronDown, ChevronRight, MapPinned, Route, MapPin, Map, CalendarDays, ClipboardList, ShoppingCart, Tag, UploadCloud, FolderTree, Box, Truck, Warehouse, X, IndianRupee, Users, LayoutDashboard, Megaphone } from 'lucide-react';
 import gsap from 'gsap';
 
 const navItems = [
@@ -23,6 +23,13 @@ const navItems = [
     path: '/plan-visits',
     icon: CalendarDays,
     roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
+  },
+  {
+    id: 'activities',
+    name: 'Activities',
+    path: '/activities',
+    icon: Megaphone,
+    roles: ['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'PROMOTER'],
   },
 
   // --- Core management ---
