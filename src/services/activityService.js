@@ -42,6 +42,11 @@ export const activityService = {
     body: JSON.stringify({ status, remarks }),
   }),
 
+  // Customers met during the activity; managers get masked mobile numbers
+  getCustomers: async (activityId) => await fetchApi(`${pathFor(activityId)}/leads`),
+
+  addCustomer: async (activityId, customer) => await post(`${pathFor(activityId)}/leads`, { leads: [customer] }),
+
   // The backend accepts activity photos only from the VISIT_IMAGES folder
   uploadPhotos: async (files) => {
     const uploaded = await Promise.all(files.map((file) => {

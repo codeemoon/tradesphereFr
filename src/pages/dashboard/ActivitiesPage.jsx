@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { AlertCircle, CalendarPlus, Camera, Eye, MapPin, Play, RefreshCw } from 'lucide-react';
+import { AlertCircle, CalendarPlus, Camera, Eye, MapPin, Play, RefreshCw, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/ui/PageHeader';
 import ActivityCompleteModal from '../../components/activities/ActivityCompleteModal';
+import ActivityCustomersModal from '../../components/activities/ActivityCustomersModal';
 import ActivityDetailModal from '../../components/activities/ActivityDetailModal';
 import ActivityFormModal from '../../components/activities/ActivityFormModal';
 import {
@@ -33,6 +34,7 @@ export default function ActivitiesPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [completing, setCompleting] = useState(null);
   const [viewing, setViewing] = useState(null);
+  const [customersOf, setCustomersOf] = useState(null);
   const [startingId, setStartingId] = useState('');
   const [openingId, setOpeningId] = useState('');
 
@@ -205,6 +207,12 @@ export default function ActivitiesPage() {
                     <button type="button" onClick={() => setViewing(activity)} className={secondaryButton}>
                       <Eye className="h-4 w-4" /> {!isPromoter && ['PENDING_APPROVAL', 'SUBMITTED'].includes(activity.status) ? 'Review' : 'View'}
                     </button>
+                    {(activity.leadCount > 0 || (isPromoter && (['IN_PROGRESS', 'SUBMITTED'].includes(activity.status)
+                      || (activity.status === 'REJECTED' && !isSentBackPlan(activity))))) && (
+                      <button type="button" onClick={() => setCustomersOf(activity)} className={secondaryButton}>
+                        <Users className="h-4 w-4" /> Customers ({activity.leadCount || 0})
+                      </button>
+                    )}
                     {isPromoter && activity.status === 'PLANNED' && (
                       <button type="button" onClick={() => handleStart(activity)} disabled={isFuture || Boolean(startingId)} className={primaryButton}>
                         <Play className="h-4 w-4" />
@@ -227,6 +235,13 @@ export default function ActivitiesPage() {
 
       {formOpen && <ActivityFormModal onClose={() => setFormOpen(false)} onSaved={handleSaved} />}
       {completing && <ActivityCompleteModal activity={completing} onClose={() => setCompleting(null)} onSaved={handleSaved} />}
+      {customersOf && (
+        <ActivityCustomersModal row={customersOf} isPromoter={isPromoter}
+          onClose={(changed) => {
+            setCustomersOf(null);
+            if (changed) loadActivities();
+          }} />
+      )}
       {viewing && (
         <ActivityDetailModal row={viewing} isManager={!isPromoter} onClose={() => setViewing(null)} onChanged={handleSaved} />
       )}

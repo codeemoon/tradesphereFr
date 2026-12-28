@@ -46,6 +46,30 @@ export const getStatus = (activity) => (isSentBackPlan(activity)
   ? { ...statuses.REJECTED, label: 'Plan sent back' }
   : statuses[activity.status] || { label: activity.status, className: 'bg-slate-100 text-slate-600' });
 
+export const customerOutcomes = {
+  INTERESTED: { label: 'Interested', className: 'bg-sky-50 text-sky-700' },
+  SOLD: { label: 'Bought now', className: 'bg-emerald-50 text-emerald-700' },
+  ORDER_PLACED: { label: 'Order placed', className: 'bg-violet-50 text-violet-700' },
+  FOLLOW_UP: { label: 'Follow up later', className: 'bg-amber-50 text-amber-700' },
+  NOT_INTERESTED: { label: 'Not interested', className: 'bg-slate-100 text-slate-600' },
+};
+
+export const paymentModes = {
+  CASH: 'Cash', UPI: 'UPI', CARD: 'Card', CREDIT: 'Credit', BANK_TRANSFER: 'Bank transfer',
+};
+
+const CUSTOMER_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+/** Same rule as the backend: during the work, or within 48 hours of being recorded or rejected. Needs the full activity. */
+export const canAddCustomers = (activity) => {
+  if (activity.status === 'IN_PROGRESS') return true;
+  if (!['SUBMITTED', 'REJECTED'].includes(activity.status) || isSentBackPlan(activity)) return false;
+  const from = (activity.status === 'REJECTED' && activity.reviewedAt) || activity.createdAt;
+  return Boolean(from) && new Date(from).getTime() + CUSTOMER_WINDOW_MS > Date.now();
+};
+
+export const formatMoney = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
 export const MAX_PHOTOS = 10;
 export const inputClass = 'mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 outline-none transition focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20';
 export const labelClass = 'block text-xs font-bold text-slate-700';

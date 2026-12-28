@@ -26,9 +26,8 @@ const PATH_TO_TAB = Object.fromEntries(
 
 export function getDefaultPath(currentUser) {
   const role = currentUser?.role;
-  const isFieldUser = role === 'PROMOTER' || role === 'SALES_REPRESENTATIVE';
-  const canViewMyBeats = isFieldUser || role === 'SUPERVISOR';
-  if (canViewMyBeats) return '/my-beats';
+  if (role === 'PROMOTER') return '/activities';
+  if (role === 'SALES_REPRESENTATIVE' || role === 'SUPERVISOR') return '/my-beats';
   if (role === 'ADMIN') return '/dashboard';
   return '/orders';
 }

@@ -81,12 +81,12 @@ function AppRoutes() {
         <Route path="/change-password" element={<ChangePasswordPage />} />
 
         <Route path="/my-beats" element={
-          <RequireRole roles={['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR']}>
+          <RequireRole roles={['SALES_REPRESENTATIVE', 'SUPERVISOR']}>
             <MyBeatsPage />
           </RequireRole>
         } />
         <Route path="/plan-visits" element={
-          <RequireRole roles={['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER']}>
+          <RequireRole roles={['SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER']}>
             <VisitPlanningPage />
           </RequireRole>
         } />

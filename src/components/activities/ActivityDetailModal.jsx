@@ -4,8 +4,8 @@ import { ExternalLink } from 'lucide-react';
 import { activityService } from '../../services/activityService';
 import ActivityModal from './ActivityModal';
 import {
-  activityTypes, dangerButton, displayTypes, formatDateTime, formatDay, getStatus, getTodayInIndia, inputClass, labelClass,
-  primaryButton, secondaryButton, venueTypes,
+  activityTypes, dangerButton, displayTypes, formatDateTime, formatDay, formatMoney, getStatus, getTodayInIndia, inputClass,
+  labelClass, primaryButton, secondaryButton, venueTypes,
 } from './activityConstants';
 
 function MapLink({ latitude, longitude }) {
@@ -77,6 +77,7 @@ export default function ActivityDetailModal({ row, isManager, onClose, onChanged
     ['Display type', displayTypes[activity.displayType]],
     [activity.type === 'FESTIVAL_CAMPAIGN' ? 'Campaign' : 'Promotion', activity.promotionName],
     ['Details', activity.description],
+    ['Customers', activity.leadCount > 0 && `${activity.leadCount} (sales ${formatMoney(activity.salesAmount)}, orders ${formatMoney(activity.orderAmount)})`],
     [activity.status === 'PLANNED' ? 'Approved by' : 'Reviewed by', activity.reviewedByName],
     ['Review remarks', activity.reviewRemarks],
     ['Cancel reason', activity.cancellationReason],

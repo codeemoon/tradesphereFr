@@ -16,13 +16,13 @@ const navItems = [
     icon: ShoppingCart,
     roles: ['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'SALES_REPRESENTATIVE'],
   },
-  { id: 'my-beats', name: 'My Beats', path: '/my-beats', icon: MapPinned, roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR'] },
+  { id: 'my-beats', name: 'My Beats', path: '/my-beats', icon: MapPinned, roles: ['SALES_REPRESENTATIVE', 'SUPERVISOR'] },
   {
     id: 'plan-visits',
     name: 'Plan Visits',
     path: '/plan-visits',
     icon: CalendarDays,
-    roles: ['PROMOTER', 'SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
+    roles: ['SALES_REPRESENTATIVE', 'SUPERVISOR', 'SALES_OFFICER'],
   },
   {
     id: 'activities',
