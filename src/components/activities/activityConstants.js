@@ -50,8 +50,39 @@ export const customerOutcomes = {
   INTERESTED: { label: 'Interested', className: 'bg-sky-50 text-sky-700' },
   SOLD: { label: 'Bought now', className: 'bg-emerald-50 text-emerald-700' },
   ORDER_PLACED: { label: 'Order placed', className: 'bg-violet-50 text-violet-700' },
+  DELIVERED: { label: 'Delivered', className: 'bg-emerald-50 text-emerald-700' },
+  // Only for display: some products of the order are delivered, the others are not
+  PARTLY_DELIVERED: { label: 'Partly delivered', className: 'bg-amber-50 text-amber-700' },
   FOLLOW_UP: { label: 'Follow up later', className: 'bg-amber-50 text-amber-700' },
   NOT_INTERESTED: { label: 'Not interested', className: 'bg-slate-100 text-slate-600' },
+};
+
+export const isSaleOutcome = (outcome) => ['SOLD', 'ORDER_PLACED', 'DELIVERED'].includes(outcome);
+
+/** activity.products holds displayed products and also sales and orders; only the sales and orders have an outcome. */
+export const getDisplayProducts = (activity) => (activity.products || []).filter((product) => !product.outcome);
+
+/** Sales and orders are saved one line per product: put the lines of each customer together again. */
+export const getSaleCustomers = (activity) => {
+  const customers = new Map();
+  (activity.products || []).filter((line) => line.outcome).forEach((line) => {
+    const customer = customers.get(line.leadNumber) || {
+      leadNumber: line.leadNumber,
+      customerName: line.customerName,
+      mobileNumber: line.mobileNumber,
+      remarks: line.remarks,
+      outcome: line.outcome,
+      paymentMode: line.paymentMode,
+      recordedAt: line.recordedAt,
+      items: [],
+      totalAmount: 0,
+    };
+    if (customer.outcome !== line.outcome) customer.outcome = 'PARTLY_DELIVERED';
+    customer.items.push(line);
+    customer.totalAmount += Number(line.amount || 0);
+    customers.set(line.leadNumber, customer);
+  });
+  return [...customers.values()];
 };
 
 export const paymentModes = {

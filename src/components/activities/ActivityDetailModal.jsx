@@ -4,7 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import { activityService } from '../../services/activityService';
 import ActivityModal from './ActivityModal';
 import {
-  activityTypes, dangerButton, displayTypes, formatDateTime, formatDay, formatMoney, getStatus, getTodayInIndia, inputClass,
+  activityTypes, dangerButton, displayTypes, formatDateTime, formatDay, formatMoney, getDisplayProducts, getStatus, getTodayInIndia, inputClass,
   labelClass, primaryButton, secondaryButton, venueTypes,
 } from './activityConstants';
 
@@ -83,7 +83,7 @@ export default function ActivityDetailModal({ row, isManager, onClose, onChanged
     ['Cancel reason', activity.cancellationReason],
   ].filter(([, value]) => value);
   const photos = activity.photos || [];
-  const products = activity.products || [];
+  const products = getDisplayProducts(activity);
   const status = getStatus(activity);
 
   return (

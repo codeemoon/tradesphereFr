@@ -42,10 +42,22 @@ export const activityService = {
     body: JSON.stringify({ status, remarks }),
   }),
 
-  // Customers met during the activity; managers get masked mobile numbers
+  // Customers without a sale or order (those are in activity.products); managers get masked mobile numbers
   getCustomers: async (activityId) => await fetchApi(`${pathFor(activityId)}/leads`),
 
   addCustomer: async (activityId, customer) => await post(`${pathFor(activityId)}/leads`, { leads: [customer] }),
+
+  // The only change the backend allows is ORDER_PLACED -> DELIVERED, by the person who recorded the order
+  markDelivered: async (activityId, leadNumber) => await fetchApi(
+    `${pathFor(activityId)}/leads/${encodeURIComponent(leadNumber)}/outcome`,
+    { method: 'PATCH', body: JSON.stringify({ outcome: 'DELIVERED' }) },
+  ),
+
+  // The same for one product of the order; returns the whole activity
+  markProductDelivered: async (activityId, leadNumber, skuCode) => await fetchApi(`${pathFor(activityId)}/products/outcome`, {
+    method: 'PATCH',
+    body: JSON.stringify({ leadNumber, skuCode, outcome: 'DELIVERED' }),
+  }),
 
   // The backend accepts activity photos only from the VISIT_IMAGES folder
   uploadPhotos: async (files) => {

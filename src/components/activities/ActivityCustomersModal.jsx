@@ -4,13 +4,16 @@ import { activityService } from '../../services/activityService';
 import ActivityModal from './ActivityModal';
 import ActivityProductPicker from './ActivityProductPicker';
 import {
-  canAddCustomers, customerOutcomes, formatDateTime, formatDay, formatMoney, getTodayInIndia, inputClass, labelClass,
-  paymentModes, primaryButton, secondaryButton,
+  canAddCustomers, customerOutcomes, formatDateTime, formatDay, formatMoney, getSaleCustomers, getTodayInIndia,
+  inputClass, isSaleOutcome, labelClass, paymentModes, primaryButton, secondaryButton,
 } from './activityConstants';
 
 const EMPTY_FORM = {
   customerName: '', mobileNumber: '', outcome: 'INTERESTED', paymentMode: '', followUpDate: '', remarks: '', consentGiven: false,
 };
+
+// DELIVERED is set later on an order. Saved directly, the backend would leave its amount out of the totals.
+const formOutcomes = Object.entries(customerOutcomes).filter(([value]) => !['DELIVERED', 'PARTLY_DELIVERED'].includes(value));
 
 const isValidMobile = (value) => /^(?:91|0)?[6-9]\d{9}$/.test(value.replace(/\D/g, ''));
 
@@ -20,10 +23,10 @@ function CustomerForm({ activityId, onSaved, onBusyChange }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // The backend takes products only for a sale or an order, and a payment mode only for a sale
+  // The backend takes products only for a sale or an order, and does not keep their follow-up date
   const isSale = form.outcome === 'SOLD';
-  const hasProducts = isSale || form.outcome === 'ORDER_PLACED';
-  const hasFollowUp = ['INTERESTED', 'FOLLOW_UP', 'ORDER_PLACED'].includes(form.outcome);
+  const hasProducts = isSaleOutcome(form.outcome);
+  const hasFollowUp = ['INTERESTED', 'FOLLOW_UP'].includes(form.outcome);
   const total = products.reduce((sum, product) => sum + Number(product.quantity) * Number(product.price), 0);
   const setField = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
 
@@ -83,7 +86,7 @@ function CustomerForm({ activityId, onSaved, onBusyChange }) {
         </label>
         <label className={labelClass}>Result *
           <select value={form.outcome} onChange={setField('outcome')} className={inputClass}>
-            {Object.entries(customerOutcomes).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+            {formOutcomes.map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
         {isSale && (
@@ -108,7 +111,8 @@ function CustomerForm({ activityId, onSaved, onBusyChange }) {
       )}
       <label className={labelClass}>Remarks
         <textarea rows={2} maxLength={500} value={form.remarks} onChange={setField('remarks')}
-          placeholder={hasProducts ? '' : 'For example, the product they asked about'} className={`${inputClass} resize-y`} />
+          placeholder={hasProducts ? 'For example, the delivery address' : 'For example, the product they asked about'}
+          className={`${inputClass} resize-y`} />
       </label>
       <label className="flex items-start gap-2 text-xs font-semibold text-slate-700">
         <input type="checkbox" required checked={form.consentGiven} className="mt-0.5 h-4 w-4 accent-[#0D9488]"
@@ -123,7 +127,7 @@ function CustomerForm({ activityId, onSaved, onBusyChange }) {
   );
 }
 
-/** Customers met during an activity: the promoter adds them, managers only see them. onClose(changed) */
+/** Customers met during an activity: the promoter adds them and marks orders delivered, managers only see them. onClose(changed) */
 export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
   const [activity, setActivity] = useState(null);
   const [customers, setCustomers] = useState([]);
@@ -137,15 +141,42 @@ export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
       .then(([full, list]) => {
         if (!Array.isArray(list)) throw new Error('Backend returned an unexpected customer list.');
         if (!active) return;
-        setCustomers(list);
+        setCustomers([...list, ...getSaleCustomers(full)]
+          .sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt)));
         setActivity(full);
       })
       .catch((loadError) => { if (active) setError(loadError.message || 'Unable to load the customers.'); });
     return () => { active = false; };
   }, [row.id]);
 
-  const totalOf = (outcome) => customers
-    .filter((customer) => customer.outcome === outcome)
+  const replaceCustomer = (updated) => setCustomers((current) => current.map((customer) => (
+    customer.leadNumber === updated.leadNumber ? updated : customer
+  )));
+
+  // item = one product of the order; without it the whole order is marked
+  const handleDelivered = async (customer, item) => {
+    const what = item ? `${item.productName} for ${customer.customerName}` : `the order of ${customer.customerName}`;
+    if (!window.confirm(`Mark ${what} as delivered? This cannot be undone.`)) return;
+    setBusy(true);
+    try {
+      if (item) {
+        const saved = await activityService.markProductDelivered(row.id, customer.leadNumber, item.skuCode);
+        const updated = getSaleCustomers(saved).find(({ leadNumber }) => leadNumber === customer.leadNumber);
+        if (updated) replaceCustomer(updated);
+      } else {
+        const { outcome } = await activityService.markDelivered(row.id, customer.leadNumber);
+        replaceCustomer({ ...customer, outcome, items: customer.items.map((product) => ({ ...product, outcome })) });
+      }
+      toast.success(item ? 'Product marked as delivered.' : 'Order marked as delivered.');
+    } catch (saveError) {
+      toast.error(saveError.message || 'Unable to mark as delivered.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const totalOf = (...outcomes) => customers
+    .filter((customer) => outcomes.includes(customer.outcome))
     .reduce((sum, customer) => sum + Number(customer.totalAmount || 0), 0);
   const canAdd = isPromoter && activity && canAddCustomers(activity);
 
@@ -168,26 +199,50 @@ export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
         {activity && (customers.length === 0 ? <p className="text-slate-500">No customers added yet.</p> : (
           <div>
             <p className="text-xs font-semibold text-slate-500">
-              {customers.length} {customers.length === 1 ? 'customer' : 'customers'} · Sales {formatMoney(totalOf('SOLD'))} · Orders {formatMoney(totalOf('ORDER_PLACED'))}
+              {customers.length} {customers.length === 1 ? 'customer' : 'customers'} · Sales {formatMoney(totalOf('SOLD'))} · Orders {formatMoney(totalOf('ORDER_PLACED', 'PARTLY_DELIVERED', 'DELIVERED'))}
             </p>
             <ul className="mt-2 divide-y divide-slate-100">
               {[...customers].reverse().map((customer) => {
                 const outcome = customerOutcomes[customer.outcome] || { label: customer.outcome, className: 'bg-slate-100 text-slate-600' };
                 return (
-                  <li key={customer.id} className="py-3">
+                  <li key={customer.leadNumber} className="py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="min-w-0 break-words font-bold text-slate-900">{customer.customerName}</span>
                       <span className={`rounded-lg px-2 py-0.5 text-[11px] font-bold ${outcome.className}`}>{outcome.label}</span>
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-500">{customer.mobileNumber} · {formatDateTime(customer.recordedAt)}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{[customer.mobileNumber, formatDateTime(customer.recordedAt)].filter(Boolean).join(' · ')}</p>
                     {customer.items?.length > 0 && (
-                      <p className="mt-1 text-slate-700">
-                        {customer.items.map((item) => `${item.productName} × ${item.quantity}`).join(', ')}
-                        <strong className="text-slate-900"> · {formatMoney(customer.totalAmount)}</strong>
-                        {customer.paymentMode && ` · ${paymentModes[customer.paymentMode] || customer.paymentMode}`}
-                      </p>
+                      <>
+                        <ul className="mt-1 space-y-1 text-slate-700">
+                          {customer.items.map((item) => (
+                            <li key={item.skuCode} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                              <span className="min-w-0 break-words">{item.productName} × {item.quantity}</span>
+                              {customer.outcome === 'PARTLY_DELIVERED' && item.outcome === 'DELIVERED' && (
+                                <span className="text-xs font-semibold text-emerald-700">Delivered</span>
+                              )}
+                              {/* Older orders (saved as leads, with an id) can only be marked as a whole */}
+                              {isPromoter && !customer.id && customer.items.length > 1
+                                && (item.outcome || customer.outcome) === 'ORDER_PLACED' && (
+                                <button type="button" disabled={busy} onClick={() => handleDelivered(customer, item)}
+                                  className="text-xs font-bold text-[#0D9488] hover:underline disabled:opacity-60">
+                                  Mark this delivered
+                                </button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="mt-1 text-slate-700">
+                          <strong className="text-slate-900">{formatMoney(customer.totalAmount)}</strong>
+                          {customer.paymentMode && ` · ${paymentModes[customer.paymentMode] || customer.paymentMode}`}
+                        </p>
+                      </>
                     )}
                     {customer.followUpDate && <p className="mt-1 font-semibold text-amber-700">Follow up on {formatDay(customer.followUpDate)}</p>}
+                    {isPromoter && customer.outcome === 'ORDER_PLACED' && (
+                      <button type="button" disabled={busy} onClick={() => handleDelivered(customer)} className={`${secondaryButton} mt-2`}>
+                        {customer.items?.length > 1 ? 'Mark all delivered' : 'Mark delivered'}
+                      </button>
+                    )}
                     {customer.remarks && <p className="mt-1 break-words text-slate-600">{customer.remarks}</p>}
                   </li>
                 );

@@ -3,7 +3,9 @@ import toast from 'react-hot-toast';
 import { activityService } from '../../services/activityService';
 import ActivityModal from './ActivityModal';
 import ActivityWorkFields from './ActivityWorkFields';
-import { displayTypes, inputClass, isSentBackPlan, labelClass, primaryButton, secondaryButton } from './activityConstants';
+import {
+  displayTypes, getDisplayProducts, inputClass, isSentBackPlan, labelClass, primaryButton, secondaryButton,
+} from './activityConstants';
 
 /** Finishes an activity in progress, or corrects rejected work or a plan that was sent back. */
 export default function ActivityCompleteModal({ activity, onClose, onSaved }) {
@@ -12,7 +14,7 @@ export default function ActivityCompleteModal({ activity, onClose, onSaved }) {
   const isDisplay = activity.type === 'PRODUCT_DISPLAY_SETUP';
   const needsName = activity.type === 'PROMOTIONAL_SETUP' || activity.type === 'FESTIVAL_CAMPAIGN';
   // The backend refuses a product display without products, but keeps the saved ones when none are sent
-  const savedProducts = activity.products || [];
+  const savedProducts = getDisplayProducts(activity);
   const productsRequired = isDisplay && savedProducts.length === 0;
   const [photos, setPhotos] = useState([]);
   const [products, setProducts] = useState([]);
