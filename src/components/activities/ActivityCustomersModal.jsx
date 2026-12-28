@@ -12,7 +12,7 @@ const EMPTY_FORM = {
   customerName: '', mobileNumber: '', outcome: 'INTERESTED', paymentMode: '', followUpDate: '', remarks: '', consentGiven: false,
 };
 
-// DELIVERED is set later on an order. Saved directly, the backend would leave its amount out of the totals.
+// DELIVERED is set later on a saved order; PARTLY_DELIVERED is only for display
 const formOutcomes = Object.entries(customerOutcomes).filter(([value]) => !['DELIVERED', 'PARTLY_DELIVERED'].includes(value));
 
 const isValidMobile = (value) => /^(?:91|0)?[6-9]\d{9}$/.test(value.replace(/\D/g, ''));
@@ -127,10 +127,11 @@ function CustomerForm({ activityId, onSaved, onBusyChange }) {
   );
 }
 
-/** Customers met during an activity: the promoter adds them and marks orders delivered, managers only see them. onClose(changed) */
-export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
+/** Customers met during an activity: the person doing it adds them and marks orders delivered, managers only see them. onClose(changed) */
+export default function ActivityCustomersModal({ row, canRecord, onClose }) {
   const [activity, setActivity] = useState(null);
   const [customers, setCustomers] = useState([]);
+  const [missingCount, setMissingCount] = useState(0);
   const [error, setError] = useState('');
   const [changed, setChanged] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -141,8 +142,9 @@ export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
       .then(([full, list]) => {
         if (!Array.isArray(list)) throw new Error('Backend returned an unexpected customer list.');
         if (!active) return;
-        setCustomers([...list, ...getSaleCustomers(full)]
-          .sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt)));
+        const all = [...list, ...getSaleCustomers(full)].sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt));
+        setCustomers(all);
+        setMissingCount(Math.max(0, (full.leadCount || 0) - all.length));
         setActivity(full);
       })
       .catch((loadError) => { if (active) setError(loadError.message || 'Unable to load the customers.'); });
@@ -175,10 +177,7 @@ export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
     }
   };
 
-  const totalOf = (...outcomes) => customers
-    .filter((customer) => outcomes.includes(customer.outcome))
-    .reduce((sum, customer) => sum + Number(customer.totalAmount || 0), 0);
-  const canAdd = isPromoter && activity && canAddCustomers(activity);
+  const canAdd = canRecord && activity && canAddCustomers(activity);
 
   return (
     <ActivityModal title="Customers" subtitle={[row.activityNumber, row.venueName].filter(Boolean).join(' · ')}
@@ -193,13 +192,18 @@ export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
               setChanged(true);
             }} />
         )}
-        {activity && isPromoter && !canAdd && (
+        {activity && canRecord && !canAdd && (
           <p className="text-xs text-slate-500">New customers can no longer be added to this activity.</p>
+        )}
+        {missingCount > 0 && (
+          <p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">
+            {activity.leadCount} customers were counted, but the saved data has details of only {activity.leadCount - missingCount}.
+          </p>
         )}
         {activity && (customers.length === 0 ? <p className="text-slate-500">No customers added yet.</p> : (
           <div>
             <p className="text-xs font-semibold text-slate-500">
-              {customers.length} {customers.length === 1 ? 'customer' : 'customers'} · Sales {formatMoney(totalOf('SOLD'))} · Orders {formatMoney(totalOf('ORDER_PLACED', 'PARTLY_DELIVERED', 'DELIVERED'))}
+              {customers.length} {customers.length === 1 ? 'customer' : 'customers'}
             </p>
             <ul className="mt-2 divide-y divide-slate-100">
               {[...customers].reverse().map((customer) => {
@@ -221,7 +225,7 @@ export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
                                 <span className="text-xs font-semibold text-emerald-700">Delivered</span>
                               )}
                               {/* Older orders (saved as leads, with an id) can only be marked as a whole */}
-                              {isPromoter && !customer.id && customer.items.length > 1
+                              {canRecord && !customer.id && customer.items.length > 1
                                 && (item.outcome || customer.outcome) === 'ORDER_PLACED' && (
                                 <button type="button" disabled={busy} onClick={() => handleDelivered(customer, item)}
                                   className="text-xs font-bold text-[#0D9488] hover:underline disabled:opacity-60">
@@ -238,7 +242,7 @@ export default function ActivityCustomersModal({ row, isPromoter, onClose }) {
                       </>
                     )}
                     {customer.followUpDate && <p className="mt-1 font-semibold text-amber-700">Follow up on {formatDay(customer.followUpDate)}</p>}
-                    {isPromoter && customer.outcome === 'ORDER_PLACED' && (
+                    {canRecord && customer.outcome === 'ORDER_PLACED' && (
                       <button type="button" disabled={busy} onClick={() => handleDelivered(customer)} className={`${secondaryButton} mt-2`}>
                         {customer.items?.length > 1 ? 'Mark all delivered' : 'Mark delivered'}
                       </button>

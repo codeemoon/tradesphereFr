@@ -20,7 +20,8 @@ const headerButton = 'inline-flex items-center gap-2 rounded-xl border border-wh
 export default function ActivitiesPage() {
   const { user: authUser } = useAuth();
   const currentUser = authUser?.user || authUser;
-  const isPromoter = currentUser?.role === 'PROMOTER';
+  // Promoters and sales reps do activities; everyone else approves and reviews them
+  const canRecord = ['PROMOTER', 'SALES_REPRESENTATIVE'].includes(currentUser?.role);
   const today = getTodayInIndia();
 
   const [filters, setFilters] = useState(() => ({
@@ -43,7 +44,7 @@ export default function ActivitiesPage() {
     setError('');
     const [listResult, plansResult] = await Promise.allSettled([
       activityService.searchActivities(filters),
-      isPromoter ? [] : activityService.getPlanApprovals(),
+      canRecord ? [] : activityService.getPlanApprovals(),
     ]);
 
     const listLoaded = listResult.status === 'fulfilled' && Array.isArray(listResult.value);
@@ -56,7 +57,7 @@ export default function ActivitiesPage() {
       setError(`Plans waiting for approval could not be counted: ${plansResult.reason?.message || 'unexpected response.'}`);
     }
     setLoading(false);
-  }, [filters, isPromoter]);
+  }, [filters, canRecord]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -110,8 +111,8 @@ export default function ActivitiesPage() {
     <main className="min-h-0 flex-1 overflow-y-auto p-3 scrollbar-thin sm:p-5 lg:p-8">
       <div className="mx-auto max-w-[1400px]">
         <PageHeader
-          title={isPromoter ? 'My Activities' : 'Team Activities'}
-          subtitle={isPromoter
+          title={canRecord ? 'My Activities' : 'Team Activities'}
+          subtitle={canRecord
             ? 'Plan an activity, start it at the place after approval, then submit photos'
             : 'Approve plans and review completed work'}
           actions={(
@@ -119,7 +120,7 @@ export default function ActivitiesPage() {
               <button type="button" onClick={loadActivities} disabled={loading} className={headerButton}>
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
               </button>
-              {isPromoter && (
+              {canRecord && (
                   <button type="button" onClick={() => setFormOpen(true)}
                     className="inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#0D9488] hover:bg-white/90">
                     <CalendarPlus className="h-4 w-4" /> Plan activity
@@ -150,11 +151,11 @@ export default function ActivitiesPage() {
           </label>
           <label className={labelClass}>Search
             <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-              placeholder={isPromoter ? 'Number or place' : 'Promoter, number or place'} className={inputClass} />
+              placeholder={canRecord ? 'Number or place' : 'Name, number or place'} className={inputClass} />
           </label>
         </div>
 
-        {!isPromoter && pendingPlans > 0 && filters.status !== 'PENDING_APPROVAL' && (
+        {!canRecord && pendingPlans > 0 && filters.status !== 'PENDING_APPROVAL' && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm font-semibold text-orange-800">
             {pendingPlans} {pendingPlans === 1 ? 'plan is' : 'plans are'} waiting for approval.
             <button type="button" className={secondaryButton}
@@ -200,26 +201,26 @@ export default function ActivitiesPage() {
                       <span className="truncate">{[venueTypes[activity.venueType], activity.venueName].filter(Boolean).join(' · ')}</span>
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {[formatDay(activity.activityDay), activity.activityNumber, !isPromoter && activity.userName].filter(Boolean).join(' · ')}
+                      {[formatDay(activity.activityDay), activity.activityNumber, !canRecord && activity.userName].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <button type="button" onClick={() => setViewing(activity)} className={secondaryButton}>
-                      <Eye className="h-4 w-4" /> {!isPromoter && ['PENDING_APPROVAL', 'SUBMITTED'].includes(activity.status) ? 'Review' : 'View'}
+                      <Eye className="h-4 w-4" /> {!canRecord && ['PENDING_APPROVAL', 'SUBMITTED'].includes(activity.status) ? 'Review' : 'View'}
                     </button>
-                    {(activity.leadCount > 0 || (isPromoter && (['IN_PROGRESS', 'SUBMITTED'].includes(activity.status)
+                    {(activity.leadCount > 0 || (canRecord && (['IN_PROGRESS', 'SUBMITTED'].includes(activity.status)
                       || (activity.status === 'REJECTED' && !isSentBackPlan(activity))))) && (
                       <button type="button" onClick={() => setCustomersOf(activity)} className={secondaryButton}>
                         <Users className="h-4 w-4" /> Customers ({activity.leadCount || 0})
                       </button>
                     )}
-                    {isPromoter && activity.status === 'PLANNED' && (
+                    {canRecord && activity.status === 'PLANNED' && (
                       <button type="button" onClick={() => handleStart(activity)} disabled={isFuture || Boolean(startingId)} className={primaryButton}>
                         <Play className="h-4 w-4" />
                         {startingId === activity.id ? 'Starting...' : isFuture ? `Starts ${formatDay(activity.activityDay)}` : 'Start'}
                       </button>
                     )}
-                    {isPromoter && (activity.status === 'IN_PROGRESS'
+                    {canRecord && (activity.status === 'IN_PROGRESS'
                       || (activity.status === 'REJECTED' && !(isSentBackPlan(activity) && activity.activityDay < today))) && (
                       <button type="button" onClick={() => openCompleteForm(activity)} disabled={Boolean(openingId)} className={primaryButton}>
                         <Camera className="h-4 w-4" /> {openingId === activity.id ? 'Opening...' : activity.status === 'REJECTED' ? 'Correct' : 'Complete'}
@@ -236,14 +237,14 @@ export default function ActivitiesPage() {
       {formOpen && <ActivityFormModal onClose={() => setFormOpen(false)} onSaved={handleSaved} />}
       {completing && <ActivityCompleteModal activity={completing} onClose={() => setCompleting(null)} onSaved={handleSaved} />}
       {customersOf && (
-        <ActivityCustomersModal row={customersOf} isPromoter={isPromoter}
+        <ActivityCustomersModal row={customersOf} canRecord={canRecord}
           onClose={(changed) => {
             setCustomersOf(null);
             if (changed) loadActivities();
           }} />
       )}
       {viewing && (
-        <ActivityDetailModal row={viewing} isManager={!isPromoter} onClose={() => setViewing(null)} onChanged={handleSaved} />
+        <ActivityDetailModal row={viewing} isManager={!canRecord} onClose={() => setViewing(null)} onChanged={handleSaved} />
       )}
     </main>
   );

@@ -4,7 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import { activityService } from '../../services/activityService';
 import ActivityModal from './ActivityModal';
 import {
-  activityTypes, dangerButton, displayTypes, formatDateTime, formatDay, formatMoney, getDisplayProducts, getStatus, getTodayInIndia, inputClass,
+  activityTypes, dangerButton, displayTypes, formatDateTime, formatDay, getDisplayProducts, getStatus, getTodayInIndia, inputClass,
   labelClass, primaryButton, secondaryButton, venueTypes,
 } from './activityConstants';
 
@@ -65,19 +65,19 @@ export default function ActivityDetailModal({ row, isManager, onClose, onChanged
   };
 
   const rows = [
-    ['Promoter', activity.userName],
+    ['Done by', activity.userName],
     ['Date', formatDay(activity.activityDay)],
     ['Place', [venueTypes[activity.venueType], activity.venueName].filter(Boolean).join(' · ')],
     ['Address', activity.venueAddress],
     ['Place location', <MapLink key="venue" latitude={activity.venueLatitude} longitude={activity.venueLongitude} />],
-    ['Promoter location', <MapLink key="promoter" latitude={activity.latitude} longitude={activity.longitude} />],
+    ['Start location', <MapLink key="start" latitude={activity.latitude} longitude={activity.longitude} />],
     ['Distance', formatDistance(activity)],
     ['Started', formatDateTime(activity.startedAt)],
     ['Completed', formatDateTime(activity.performedAt)],
     ['Display type', displayTypes[activity.displayType]],
     [activity.type === 'FESTIVAL_CAMPAIGN' ? 'Campaign' : 'Promotion', activity.promotionName],
     ['Details', activity.description],
-    ['Customers', activity.leadCount > 0 && `${activity.leadCount} (sales ${formatMoney(activity.salesAmount)}, orders ${formatMoney(activity.orderAmount)})`],
+    ['Customers', activity.leadCount],
     [activity.status === 'PLANNED' ? 'Approved by' : 'Reviewed by', activity.reviewedByName],
     ['Review remarks', activity.reviewRemarks],
     ['Cancel reason', activity.cancellationReason],

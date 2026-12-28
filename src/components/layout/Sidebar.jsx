@@ -29,7 +29,7 @@ const navItems = [
     name: 'Activities',
     path: '/activities',
     icon: Megaphone,
-    roles: ['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'PROMOTER'],
+    roles: ['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'SALES_REPRESENTATIVE', 'PROMOTER'],
   },
 
   // --- Core management ---

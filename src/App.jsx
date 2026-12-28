@@ -91,7 +91,7 @@ function AppRoutes() {
           </RequireRole>
         } />
         <Route path="/activities" element={
-          <RequireRole roles={['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'PROMOTER']}>
+          <RequireRole roles={['ADMIN', 'NATIONAL_HEAD', 'REGIONAL_MANAGER', 'AREA_MANAGER', 'SALES_OFFICER', 'SUPERVISOR', 'SALES_REPRESENTATIVE', 'PROMOTER']}>
             <ActivitiesPage />
           </RequireRole>
         } />
