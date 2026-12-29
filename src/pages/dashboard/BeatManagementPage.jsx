@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { Eye, MapPinned, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/ui/PageHeader';
+import { confirmAction } from '../../components/ui/confirm';
 import { beatService } from '../../services/beatService';
 import { outletService } from '../../services/outletService';
 import { indianStates } from '../../constants/indianStates';
@@ -312,7 +313,13 @@ export default function BeatManagementPage() {
 
   const handleDelete = async (beat) => {
     if (!isAdmin) return;
-    if (!window.confirm(`Permanently delete beat "${beat.beatId}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Delete beat?',
+      message: `Permanently delete beat "${beat.beatId}"?`,
+      confirmLabel: 'Delete beat',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     try {
       await beatService.deleteBeat(beat.beatId);

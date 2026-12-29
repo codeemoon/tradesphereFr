@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { ChevronLeft, ChevronRight, Edit3, LocateFixed, MapPin, Plus, RefreshCw, Save, Store, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/ui/PageHeader';
+import { confirmAction } from '../../components/ui/confirm';
 import { beatService } from '../../services/beatService';
 import { outletService } from '../../services/outletService';
 
@@ -315,7 +316,13 @@ export default function OutletManagementPage() {
   };
 
   const handleDelete = async (outlet) => {
-    if (!window.confirm(`Delete outlet "${outlet.name}" (${outlet.outletCode})? This cannot be undone.`)) return;
+    const confirmed = await confirmAction({
+      title: 'Delete outlet?',
+      message: `Delete outlet "${outlet.name}" (${outlet.outletCode})? This cannot be undone.`,
+      confirmLabel: 'Delete outlet',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     setDeleting(outlet.outletCode);
     try {
       await outletService.deleteOutlet(outlet.outletCode);

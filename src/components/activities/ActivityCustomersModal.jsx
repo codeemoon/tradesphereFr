@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { activityService } from '../../services/activityService';
+import { confirmAction } from '../ui/confirm';
 import ActivityModal from './ActivityModal';
 import ActivityProductPicker from './ActivityProductPicker';
 import {
@@ -158,7 +159,12 @@ export default function ActivityCustomersModal({ row, canRecord, onClose }) {
   // item = one product of the order; without it the whole order is marked
   const handleDelivered = async (customer, item) => {
     const what = item ? `${item.productName} for ${customer.customerName}` : `the order of ${customer.customerName}`;
-    if (!window.confirm(`Mark ${what} as delivered? This cannot be undone.`)) return;
+    const confirmed = await confirmAction({
+      title: 'Mark as delivered?',
+      message: `Mark ${what} as delivered? This cannot be undone.`,
+      confirmLabel: 'Mark delivered',
+    });
+    if (!confirmed) return;
     setBusy(true);
     try {
       if (item) {

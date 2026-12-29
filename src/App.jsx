@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import ConfirmDialog from './components/ui/ConfirmDialog';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/auth/LoginPage';
 import DashboardLayout from './pages/dashboard/DashboardLayout';
@@ -140,6 +141,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+        <ConfirmDialog />
         <AppRoutes />
       </AuthProvider>
     </BrowserRouter>
